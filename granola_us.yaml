@@ -1,0 +1,11 @@
+sku: SAMPLE-DF-GRAN-BERRY-US
+name: Granola Berry Crunch
+market: US
+category: granola
+net_quantity:
+  value: 480
+  unit: g
+ingredients: []
+allergens: []
+nutrition_per_100: {}
+allowed_claims: []
