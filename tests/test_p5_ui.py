@@ -13,6 +13,7 @@ from streamlit.testing.v1 import AppTest
 from packguard.models import ProductSpec
 from packguard.rules.loader import load_rulebook, merge_rulebooks
 from packguard.ui import service
+from packguard.ui.app import _REGULATIONS, _read_regulation
 from packguard.ui.service import (
     AnalysisState,
     load_analysis_state,
@@ -91,6 +92,23 @@ def test_streamlit_ui_smoke() -> None:
     assert not app.exception
     assert app.title[0].value == "PackGuard artwork review"
     assert app.sidebar.button[0].label == "Run"
+    regulation = next(
+        item for item in app.sidebar.selectbox if item.label == "Regulation"
+    )
+    assert regulation.options == list(_REGULATIONS)
+
+
+def test_regulation_choices_load_the_matching_market_rulebook() -> None:
+    expected_rule_ids = {
+        "United States — FDA Food Labeling Guide": "R-US-001",
+        "India — FSSAI Packaging and Labelling Regulations": "R-IN-001",
+    }
+    for selection, expected_rule_id in expected_rule_ids.items():
+        rulebook, content, filename, market = _read_regulation(selection)
+        assert content
+        assert expected_rule_id in {rule.id for rule in rulebook.rules}
+        assert market == _REGULATIONS[selection][1]
+        assert filename == _REGULATIONS[selection][0]
 
 
 def test_cache_mode_upload_flow_creates_reports_under_one_minute(

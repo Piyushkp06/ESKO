@@ -42,6 +42,16 @@ _VERDICT_META = {
     "needs_review": ("⚠", "REVIEW"),
     "pass": ("✓", "PASS"),
 }
+
+_REGULATIONS = {
+    "United States — FDA Food Labeling Guide": ("us_fda_demo.yaml", "US"),
+    "India — FSSAI Packaging and Labelling Regulations": (
+        "in_fssai_demo.yaml",
+        "IN",
+    ),
+}
+
+
 def _read_spec(
     uploaded: Any,
     selected_path: Path,
@@ -58,6 +68,17 @@ def _read_spec(
     return ProductSpec.model_validate(payload), content, name
 
 
+def _read_regulation(
+    selected: str,
+) -> tuple[Rulebook, bytes, str, str]:
+    try:
+        filename, market = _REGULATIONS[selected]
+    except KeyError as error:
+        raise ValueError(f"Unsupported regulation selection: {selected}") from error
+    path = ROOT / "data" / "rulebooks" / filename
+    return load_rulebook(path), path.read_bytes(), path.name, market
+
+
 def _inherit_rulebook_markets(rulebook: Rulebook) -> Rulebook:
     return rulebook.model_copy(
         update={
@@ -69,37 +90,30 @@ def _inherit_rulebook_markets(rulebook: Rulebook) -> Rulebook:
     )
 
 
-def _read_rulebook(
+def _read_supplemental_rulebook(
     uploaded: Any,
     selected: str,
-) -> tuple[Rulebook, bytes, str]:
-    rulebook_dir = ROOT / "data" / "rulebooks"
-    if selected.startswith("Compiled: "):
-        name = Path(selected.removeprefix("Compiled: ")).name
-        path = ROOT / "runs" / "compiled" / name
-        return load_rulebook(path), path.read_bytes(), name
+) -> tuple[Rulebook | None, bytes, str]:
     if uploaded is not None:
         content = uploaded.getvalue()
         name = Path(uploaded.name).name
         payload = yaml.safe_load(content)
         if not isinstance(payload, dict):
             raise ValueError(f"Rulebook must be a YAML mapping: {name}")
-        return _inherit_rulebook_markets(Rulebook.model_validate(payload)), content, name
-    if selected == "Demo: all rulebooks":
-        paths = [
-            rulebook_dir / "in_fssai_demo.yaml",
-            rulebook_dir / "us_fda_demo.yaml",
-            rulebook_dir / "company_brand_demo.yaml",
-        ]
-        books = [load_rulebook(path) for path in paths]
-        book = merge_rulebooks(books)
-        content = yaml.safe_dump(
-            book.model_dump(mode="json", by_alias=True),
-            sort_keys=False,
-            allow_unicode=True,
-        ).encode("utf-8")
-        return book, content, "demo_all_rulebooks.yaml"
-    path = rulebook_dir / selected
+        return (
+            _inherit_rulebook_markets(Rulebook.model_validate(payload)),
+            content,
+            name,
+        )
+    if selected == "None":
+        return None, b"", ""
+    if selected == "Company brand demo":
+        path = ROOT / "data" / "rulebooks" / "company_brand_demo.yaml"
+    elif selected.startswith("Compiled: "):
+        name = Path(selected.removeprefix("Compiled: ")).name
+        path = ROOT / "runs" / "compiled" / name
+    else:
+        raise ValueError(f"Unsupported supplemental rulebook: {selected}")
     return load_rulebook(path), path.read_bytes(), path.name
 
 
@@ -648,8 +662,8 @@ def _render_compiler(state: AnalysisState) -> None:
             st.error(f"Could not save the reviewed rulebook: {error}")
         else:
             st.success(
-                "Saved only accepted rules. Select Compiled: rulebook.yaml in the "
-                "sidebar to use this rulebook in a new run."
+                "Saved only accepted rules. Select Compiled: rulebook.yaml under "
+                "Optional supplemental rules to use it with either regulation."
             )
             st.session_state.pop("compiler-review", None)
             st.rerun()
@@ -770,7 +784,9 @@ def _render_chat(state: AnalysisState) -> None:
 
 def _render_run(state: AnalysisState) -> None:
     st.info(
-        "Rules are user-supplied; demo thresholds are illustrative and are not legal advice."
+        "The FDA Food Labeling Guide and FSSAI Packaging and Labelling Regulations "
+        "are the two selectable references. The built-in YAML checks are illustrative, "
+        "are not complete transcriptions of those PDFs, and are not legal advice."
     )
     tabs = st.tabs(
         ["Summary", "Findings", "Artwork viewer", "Rulebook", "Chat"]
@@ -813,25 +829,30 @@ def _sidebar() -> AnalysisState | None:
         key="spec-upload",
     )
 
-    rulebook_dir = ROOT / "data" / "rulebooks"
+    selected_regulation = st.sidebar.selectbox(
+        "Regulation",
+        list(_REGULATIONS),
+        key="regulation-selection",
+    )
     compiled_dir = ROOT / "runs" / "compiled"
-    rulebook_names = [
-        "Demo: all rulebooks",
-        *[path.name for path in sorted(rulebook_dir.glob("*.yaml"))],
+    supplemental_options = [
+        "None",
+        "Company brand demo",
         *[
             f"Compiled: {path.name}"
             for path in sorted(compiled_dir.glob("*.yaml"))
         ],
     ]
-    selected_rulebook = st.sidebar.selectbox(
-        "Select rulebook",
-        rulebook_names,
-        key="rulebook-selection",
+    selected_supplemental = st.sidebar.selectbox(
+        "Optional supplemental rules",
+        supplemental_options,
+        help="Use for company or internal guidance; this does not change the selected regulation.",
+        key="supplemental-rulebook-selection",
     )
-    rulebook_upload = st.sidebar.file_uploader(
-        "Or upload a rulebook (YAML)",
+    supplemental_upload = st.sidebar.file_uploader(
+        "Or upload supplemental rules (YAML)",
         type=["yaml", "yml"],
-        key="rulebook-upload",
+        key="supplemental-rulebook-upload",
     )
 
     parse_error: str | None = None
@@ -841,34 +862,38 @@ def _sidebar() -> AnalysisState | None:
     rulebook_bytes = b""
     spec_name = ""
     rulebook_name = ""
+    market = ""
     try:
         spec, spec_bytes, spec_name = _read_spec(
             spec_upload,
             specs_dir / selected_spec_name,
         )
-        rulebook, rulebook_bytes, rulebook_name = _read_rulebook(
-            rulebook_upload,
-            selected_rulebook,
+        regulation_book, rulebook_bytes, rulebook_name, market = _read_regulation(
+            selected_regulation,
         )
+        supplemental_book, _, supplemental_name = (
+            _read_supplemental_rulebook(
+                supplemental_upload,
+                selected_supplemental,
+            )
+        )
+        if supplemental_book is not None:
+            rulebook = merge_rulebooks([regulation_book, supplemental_book])
+            rulebook_bytes = yaml.safe_dump(
+                rulebook.model_dump(mode="json", by_alias=True),
+                sort_keys=False,
+                allow_unicode=True,
+            ).encode("utf-8")
+            rulebook_name = f"{rulebook_name}+{supplemental_name}"
+        else:
+            rulebook = regulation_book
     except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
         parse_error = str(exc)
         st.sidebar.error(parse_error)
 
     if spec is not None and rulebook is not None:
-        market_options = list(
-            dict.fromkeys(["IN", "US", *rulebook.markets, spec.market])
-        )
-        market = st.sidebar.selectbox(
-            "Market",
-            market_options,
-            index=market_options.index(spec.market)
-            if spec.market in market_options
-            else 0,
-            key="selected-market",
-        )
+        st.sidebar.caption(f"Market set by regulation: {market}")
         spec = spec.model_copy(update={"market": market})
-    else:
-        market = ""
 
     is_raster = (
         artwork_upload is not None
