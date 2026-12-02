@@ -1,0 +1,16 @@
+{
+  "pack": "pack_16_low_contrast_illustrated_ingredients",
+  "sku": "SKU-402",
+  "artwork": "pack_16_low_contrast_illustrated_ingredients.pdf",
+  "gtin": "8901234567890",
+  "net_quantity_font_size_pt": 12.0,
+  "net_quantity_x_height_mm": 2.286,
+  "nutrition_x_height_mm": 2.0,
+  "raster_dpi": null,
+  "classification": "defect",
+  "quantity": "500 ml",
+  "back_quantity": null,
+  "expected": {
+    "R-COMP-002": "needs_review"
+  }
+}

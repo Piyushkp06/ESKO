@@ -1,0 +1,16 @@
+{
+  "pack": "pack_10_near_threshold_text",
+  "sku": "SKU-402",
+  "artwork": "pack_10_near_threshold_text.pdf",
+  "gtin": "8901234567890",
+  "net_quantity_font_size_pt": 7.979,
+  "net_quantity_x_height_mm": 1.52,
+  "nutrition_x_height_mm": 2.0,
+  "raster_dpi": null,
+  "classification": "bait",
+  "quantity": "500 ml",
+  "back_quantity": null,
+  "expected": {
+    "R-IN-003": "needs_review"
+  }
+}

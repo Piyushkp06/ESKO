@@ -1,0 +1,9 @@
+{
+  "answer": "F-004 fails because the measured text height is below the required minimum.",
+  "cited_finding_ids": [
+    "F-004"
+  ],
+  "cited_rule_ids": [
+    "R-HEIGHT"
+  ]
+}

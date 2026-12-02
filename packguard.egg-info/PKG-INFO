@@ -1,0 +1,18 @@
+Metadata-Version: 2.4
+Name: packguard
+Version: 0.1.0
+Summary: AI-assisted packaging artwork compliance checker
+Requires-Python: <3.12,>=3.11
+Requires-Dist: pydantic<3,>=2
+Requires-Dist: PyMuPDF<2,>=1.24
+Requires-Dist: PyYAML<7,>=6
+Requires-Dist: python-docx<2,>=1
+Requires-Dist: numpy<3,>=1.24
+Requires-Dist: opencv-python<5,>=4.8
+Requires-Dist: Pillow<13,>=10
+Requires-Dist: pytesseract<1,>=0.3.10
+Requires-Dist: reportlab<6,>=4
+Requires-Dist: Jinja2<4,>=3.1
+Requires-Dist: streamlit<2,>=1.41
+Provides-Extra: dev
+Requires-Dist: pytest<10,>=8; extra == "dev"

@@ -1,0 +1,29 @@
+{
+  "panels": [],
+  "elements": [
+    {
+      "kind": "veg_mark",
+      "bbox_norm": [0.422222, 0.325, 0.466667, 0.391667],
+      "panel": "front_pdp",
+      "description": "Green vegetarian mark",
+      "confidence": 0.8
+    },
+    {
+      "kind": "fssai_logo",
+      "bbox_norm": [0.544444, 0.691667, 0.6, 0.775],
+      "panel": "back",
+      "description": "FSSAI logo",
+      "confidence": 0.8
+    },
+    {
+      "kind": "barcode",
+      "bbox_norm": [0.755556, 0.558333, 0.903333, 0.683333],
+      "panel": "back",
+      "description": "EAN barcode",
+      "confidence": 0.8
+    }
+  ],
+  "tables": [],
+  "claims": [],
+  "groups": []
+}

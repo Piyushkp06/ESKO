@@ -1,0 +1,28 @@
+rulebook: company_brand_demo
+version: "0.1"
+market: [IN, US]
+documents:
+  - id: ACME-BRAND-GUIDE
+rules:
+  - id: R-COMP-001
+    title: Avoid unapproved medical promises
+    category: claims
+    severity: brand
+    check: {type: forbidden_phrase, phrases: ["cures", "doctor recommended"]}
+    source:
+      doc: ACME-BRAND-GUIDE
+      clause: Prohibited copy
+      quote: "Do not use unapproved medical promises."
+    why_it_matters: Medical claims require prior company and regulatory approval.
+    fix_template: Remove the unapproved medical promise.
+  - id: R-COMP-002
+    title: Mandatory text meets minimum contrast
+    category: accessibility
+    severity: advisory
+    check: {type: contrast_ratio, min_ratio: 4.5, targets: [ingredients]}
+    source:
+      doc: ACME-BRAND-GUIDE
+      clause: Contrast guidance
+      quote: "Mandatory text uses sufficient contrast against its background."
+    why_it_matters: Low contrast makes mandatory information harder to read.
+    fix_template: Increase contrast between text and background.

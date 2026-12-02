@@ -1,0 +1,6 @@
+{
+  "verdict": "possible_issue",
+  "text_ids": ["T-CLAIM"],
+  "reasoning": "The tagline implies an energy benefit and should be reviewed by a person.",
+  "confidence": 0.95
+}

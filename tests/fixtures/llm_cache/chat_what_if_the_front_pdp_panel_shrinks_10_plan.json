@@ -1,0 +1,11 @@
+{
+  "tool_calls": [
+    {
+      "name": "what_if_scale",
+      "arguments": {
+        "panel": "front_pdp",
+        "pct": -10
+      }
+    }
+  ]
+}

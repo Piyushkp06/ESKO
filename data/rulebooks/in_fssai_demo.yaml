@@ -1,0 +1,170 @@
+rulebook: in_fssai_demo
+version: "0.1"
+market: IN
+documents:
+  - id: FSSAI-LDR-2020
+  - id: ACME-LABEL-GUIDE
+rules:
+  - id: R-IN-001
+    title: FSSAI licence number beneath logo
+    category: regulatory_logo
+    severity: legal_mandatory
+    check:
+      type: symbol_rule
+      kind: fssai_logo
+      adjacent_text:
+        pattern: "\\b\\d{14}\\b"
+        position: below
+        max_gap_mm: 3
+    source:
+      doc: FSSAI-LDR-2020
+      clause: Licence number display (illustrative)
+      quote: "The licence number is displayed immediately below the FSSAI logo."
+    why_it_matters: The licence identifier must be visible with the FSSAI logo.
+    fix_template: Print the 14-digit licence {spec.fssai_license} below the logo.
+  - id: R-IN-002
+    title: Vegetarian mark present and correctly coloured
+    category: regulatory_logo
+    severity: legal_mandatory
+    check:
+      type: symbol_rule
+      kind: veg_mark
+      colour:
+        hue: green
+      panels: [front_pdp]
+    source:
+      doc: FSSAI-LDR-2020
+      clause: Vegetarian mark (illustrative)
+      quote: "The vegetarian mark is green and appears on the front PDP."
+    why_it_matters: Consumers use the mark to identify vegetarian products.
+    fix_template: Use the green vegetarian mark on the front PDP.
+  - id: R-IN-003
+    title: Minimum height of mandatory text by PDP area
+    category: typography
+    severity: legal_mandatory
+    check:
+      type: min_text_height
+      measure: x_height
+      panel: front_pdp
+      targets: [net_quantity, ingredients, nutrition_table, allergen_statement]
+      tiers_by_pdp_area_cm2:
+        - {max: 100, min_mm: 1.5}
+        - {max: 500, min_mm: 1.5}
+        - {max: 2500, min_mm: 2.0}
+        - {max: null, min_mm: 3.0}
+    source:
+      doc: FSSAI-LDR-2020
+      clause: Minimum text height (illustrative)
+      quote: "Mandatory label text meets the minimum height for the PDP area."
+    why_it_matters: Small mandatory text can be difficult to read.
+    fix_template: Increase the x-height to at least {expected.min_mm} mm.
+  - id: R-IN-004
+    title: Net quantity matches spec and sits in lower third of PDP
+    category: copy_fidelity
+    severity: numeric_match
+    check:
+      all:
+        - {type: spec_match, field: net_quantity, mode: unit_aware}
+        - {type: zone_position, target: net_quantity, panel: front_pdp, region: {y_from: 0.70, y_to: 1.0}}
+    source:
+      doc: FSSAI-LDR-2020
+      clause: Net quantity (illustrative)
+      quote: "Net quantity matches the approved specification and is in the lower third of the PDP."
+    why_it_matters: The declared quantity must agree with the approved product specification.
+    fix_template: Correct the net quantity and place it in the lower third of the front PDP.
+  - id: R-IN-005
+    title: Allergens declared, emphasized, and consistent with spec
+    category: copy_fidelity
+    severity: legal_mandatory
+    check:
+      type: allergen_emphasis
+      emphasis: bold
+      require_contains_statement: true
+    source:
+      doc: FSSAI-LDR-2020
+      clause: Allergen declaration (illustrative)
+      quote: "Declared allergens are emphasized in the ingredients and listed in a Contains statement."
+    why_it_matters: Clear allergen declarations help consumers identify ingredients of concern.
+    fix_template: Emphasize each allergen in the ingredients and include it in Contains.
+  - id: R-IN-006
+    title: Nutrition panel values match approved specification
+    category: copy_fidelity
+    severity: numeric_match
+    check: {type: spec_match, field: nutrition_per_100, mode: numeric, tol_pct: 0}
+    source:
+      doc: ACME-LABEL-GUIDE
+      clause: Nutrition values (illustrative)
+      quote: "Nutrition values match the approved product specification."
+    why_it_matters: Nutrition declarations must match approved product data.
+    fix_template: Correct the nutrition values to match the approved specification.
+  - id: R-IN-007
+    title: Nutrition arithmetic is internally consistent
+    category: numbers
+    severity: numeric_match
+    check: {type: numeric_consistency, formula: energy_kcal, tol_pct: 10}
+    source:
+      doc: ACME-LABEL-GUIDE
+      clause: Energy calculation (illustrative)
+      quote: "Energy is consistent with the declared macronutrients."
+    why_it_matters: Inconsistent energy values can mislead consumers.
+    fix_template: Recalculate energy from the declared protein, carbohydrate, and fat.
+  - id: R-IN-008
+    title: Sugar-free claims meet the sugar threshold
+    category: claims
+    severity: legal_mandatory
+    check:
+      type: claim_gate
+      claims:
+        - {phrases: ["sugar free", "sugar-free", "no sugar"], condition: "sugars_g_per_100 <= 0.5"}
+    source:
+      doc: ACME-LABEL-GUIDE
+      clause: Sugar-free claim (illustrative)
+      quote: "Sugar-free claims are used only when sugars are at most 0.5 g per 100 g."
+    why_it_matters: Claims must be supported by product composition.
+    fix_template: Remove or substantiate the sugar-free claim.
+  - id: R-IN-009
+    title: Net quantity is consistent across panels
+    category: copy_fidelity
+    severity: legal_mandatory
+    check: {type: cross_panel_consistency, fields: [net_quantity]}
+    source:
+      doc: FSSAI-LDR-2020
+      clause: Cross-panel consistency (illustrative)
+      quote: "The net quantity is consistent wherever it appears on the package."
+    why_it_matters: Conflicting quantities can mislead consumers.
+    fix_template: Use the same approved net quantity on every panel.
+  - id: R-BR-001
+    title: Unsubstantiated health claims need human review
+    category: claims
+    severity: advisory
+    check:
+      type: llm_judgment
+      criterion: "Does any text imply a health or medical benefit not in spec.allowed_claims?"
+    source:
+      doc: ACME-LABEL-GUIDE
+      clause: Claims review
+      quote: "Subjective health claims are referred for human review."
+    why_it_matters: Subjective health claims require qualified review.
+    fix_template: Have the regulatory team review the claim.
+  - id: R-BR-002
+    title: Brand teal is within colour tolerance
+    category: brand
+    severity: brand
+    check: {type: colour_match, target: logo_primary, reference_hex: "#0E7C86", max_de: 5}
+    source:
+      doc: ACME-LABEL-GUIDE
+      clause: Primary brand colour
+      quote: "The primary logo colour remains within the approved colour tolerance."
+    why_it_matters: Consistent brand colours support recognition.
+    fix_template: Adjust the primary teal to match the approved brand colour.
+  - id: R-BR-003
+    title: Barcode decodes, validates, and matches the spec
+    category: barcode
+    severity: numeric_match
+    check: {type: barcode_valid, match_spec: true, min_width_mm: 25}
+    source:
+      doc: ACME-LABEL-GUIDE
+      clause: Barcode quality
+      quote: "The barcode has a valid check digit and matches the approved GTIN."
+    why_it_matters: Invalid or mismatched GTINs disrupt product identification.
+    fix_template: Replace the barcode with the approved GTIN.

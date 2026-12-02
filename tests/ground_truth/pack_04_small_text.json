@@ -1,0 +1,18 @@
+{
+  "pack": "pack_04_small_text",
+  "sku": "SKU-402",
+  "artwork": "pack_04_small_text.pdf",
+  "gtin": "8901234567890",
+  "net_quantity_font_size_pt": 12.0,
+  "net_quantity_x_height_mm": 2.286,
+  "nutrition_x_height_mm": 0.85,
+  "raster_dpi": null,
+  "classification": "defect",
+  "quantity": "500 ml",
+  "back_quantity": null,
+  "expected": {
+    "R-IN-001": "pass",
+    "R-IN-003": "fail",
+    "R-IN-004": "pass"
+  }
+}

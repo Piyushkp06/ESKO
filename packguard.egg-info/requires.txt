@@ -1,0 +1,14 @@
+pydantic<3,>=2
+PyMuPDF<2,>=1.24
+PyYAML<7,>=6
+python-docx<2,>=1
+numpy<3,>=1.24
+opencv-python<5,>=4.8
+Pillow<13,>=10
+pytesseract<1,>=0.3.10
+reportlab<6,>=4
+Jinja2<4,>=3.1
+streamlit<2,>=1.41
+
+[dev]
+pytest<10,>=8

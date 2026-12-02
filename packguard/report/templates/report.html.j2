@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PackGuard report - {{ report.product }}</title>
+  <style>
+    :root { color-scheme: light; font-family: Segoe UI, Arial, sans-serif; color: #17212b; }
+    body { margin: 0; background: #f3f6f8; }
+    header { padding: 1.5rem 2rem; background: #183b56; color: white; }
+    h1, h2, h3 { margin-top: 0; }
+    .banner { display: inline-block; padding: .55rem 1rem; border-radius: .4rem; font-weight: 700; }
+    .READY { background: #188038; color: white; }
+    .READY_PENDING_REVIEW { background: #f9ab00; color: #17212b; }
+    .NOT_READY { background: #d93025; color: white; }
+    main { max-width: 1200px; margin: auto; padding: 1.5rem; }
+    .counts, .card, .coverage, .page { background: white; border-radius: .5rem; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px #0002; }
+    .counts { display: flex; gap: 1.5rem; }
+    .badge { padding: .2rem .55rem; border-radius: 1rem; font-weight: 700; }
+    .pass { color: #137333; } .fail { color: #b3261e; } .needs_review { color: #8a5a00; }
+    .evidence { display: flex; flex-wrap: wrap; gap: .75rem; }
+    .evidence img { max-width: 360px; max-height: 240px; border: 1px solid #ccd3d9; }
+    .page img { max-width: 100%; }
+    .human-decision { border-left: 5px solid #183b56; padding: .8rem 1rem; margin: .75rem 0; background: #eef4f7; }
+    table { border-collapse: collapse; width: 100%; background: white; }
+    th, td { padding: .55rem; border-bottom: 1px solid #dfe4e8; text-align: left; }
+    th { cursor: pointer; background: #eaf0f4; }
+    .filters { margin: 1rem 0; }
+    .category-group { margin-bottom: 1.5rem; }
+    a { color: #1558a6; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>PackGuard artwork report</h1>
+  <p>{{ report.product }} · SKU {{ report.sku }} · {{ report.market }} ·
+     {{ report.rulebook }} v{{ report.rulebook_version }}</p>
+  <span class="banner {{ report.readiness }}">{{ report.readiness }}</span>
+  <p>Generated {{ report.timestamp }}</p>
+  <p>Rules are user-supplied; demo thresholds are illustrative. This report is not legal advice.</p>
+</header>
+<main>
+  <section class="counts" aria-label="Verdict counts">
+    <span class="pass">PASS {{ report.counts.pass }}</span>
+    <span class="fail">FAIL {{ report.counts.fail }}</span>
+    <span class="needs_review">REVIEW {{ report.counts.review }}</span>
+  </section>
+  {% if report.human_decisions %}
+  <section class="coverage">
+    <h2>Human decisions</h2>
+    {% for decision in report.human_decisions %}
+    <article class="human-decision">
+      <strong>{{ decision.decision|upper }} — {{ decision.rule_id }}</strong>
+      <p>Finding {{ decision.finding_id }} · {{ decision.timestamp }}</p>
+      <p>{{ decision.note }}</p>
+    </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <section>
+    <h2>Findings</h2>
+    <div class="filters">
+      <label for="verdict-filter">Filter by verdict:</label>
+      <select id="verdict-filter" onchange="filterFindings()">
+        <option value="">All</option><option value="fail">FAIL</option>
+        <option value="needs_review">REVIEW</option><option value="pass">PASS</option>
+      </select>
+      <label for="finding-sort">Sort findings within category:</label>
+      <select id="finding-sort" onchange="sortFindings()">
+        <option value="severity">Severity</option><option value="verdict">Verdict</option>
+        <option value="rule">Rule ID</option>
+      </select>
+    </div>
+    {% for category, findings in findings_by_category.items() %}
+    <section class="category-group" data-category="{{ category }}">
+    <h3>{{ category }}</h3>
+    {% for finding in findings %}
+    <article class="card" id="{{ finding.id }}" data-verdict="{{ finding.verdict }}"
+      data-severity="{{ finding.severity }}" data-rule="{{ finding.rule_id }}">
+      <h3>#{{ finding.number }} <span class="badge {{ finding.verdict }}">{{ finding.verdict|upper }}</span>
+        {{ finding.rule_id }} — {{ finding.title }}</h3>
+      <p>Confidence: {{ "%.3f"|format(finding.confidence) }} ·
+         Reason codes: {{ finding.reason_codes|join(", ") if finding.reason_codes else "none" }}</p>
+      <p><strong>Observed:</strong> <code>{{ finding.observed }}</code><br>
+         <strong>Required:</strong> <code>{{ finding.expected }}</code></p>
+      <p><strong>Rule citation:</strong> {{ finding.rule_citation.doc }}
+         {% if finding.rule_citation.clause %} · {{ finding.rule_citation.clause }}{% endif %}
+         — “{{ finding.rule_citation.quote }}”</p>
+      <p><strong>Why it matters:</strong> {{ finding.explanation }}<br>
+         <strong>Required fix:</strong> {{ finding.fix }}</p>
+      <div class="evidence">
+        {% for item in finding.evidence %}
+        <figure><img src="{{ item.data_uri }}" alt="{{ item.label }}">
+          <figcaption>{{ item.label }} · page {{ item.bbox.page }}</figcaption></figure>
+        {% endfor %}
+      </div>
+    </article>
+    {% endfor %}
+    </section>
+    {% endfor %}
+  </section>
+  <section class="coverage">
+    <h2>Rules coverage</h2>
+    <table id="coverage-table">
+      <thead><tr><th onclick="sortTable(0)">Rule</th><th onclick="sortTable(1)">Category</th>
+        <th onclick="sortTable(2)">Verdict</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for row in report.rules_coverage %}
+      <tr><td>{{ row.rule_id }}</td><td>{{ row.category }}</td>
+        <td class="{{ row.verdict }}">{{ row.verdict|upper }}</td>
+        <td>{% if row.finding_id %}<a href="#{{ row.finding_id }}">Open finding</a>
+            {% elif row.skipped_reason %}Not applicable: {{ row.skipped_reason }}
+            {% else %}No finding{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Annotated pages</h2>
+    {% for page in annotated_pages %}
+    <figure class="page"><img src="{{ page.data_uri }}" alt="Annotated {{ page.path }}">
+      <figcaption>{{ page.path }}</figcaption></figure>
+    {% endfor %}
+  </section>
+</main>
+<script>
+function filterFindings() {
+  const selected = document.getElementById("verdict-filter").value;
+  document.querySelectorAll(".card[data-verdict]").forEach(card => {
+    card.hidden = Boolean(selected && card.dataset.verdict !== selected);
+  });
+}
+function sortFindings() {
+  const mode = document.getElementById("finding-sort").value;
+  document.querySelectorAll(".category-group").forEach(group => {
+    const cards = Array.from(group.querySelectorAll(".card[data-verdict]"));
+    cards.sort((a, b) => {
+      if (mode === "severity") {
+        const order = { legal_mandatory: 0, numeric_match: 1, brand: 2, advisory: 3 };
+        return order[a.dataset.severity] - order[b.dataset.severity];
+      }
+      if (mode === "verdict") return a.dataset.verdict.localeCompare(b.dataset.verdict);
+      return a.dataset.rule.localeCompare(b.dataset.rule);
+    });
+    cards.forEach(card => group.appendChild(card));
+  });
+}
+function sortTable(column) {
+  const table = document.getElementById("coverage-table");
+  const rows = Array.from(table.tBodies[0].rows);
+  rows.sort((a, b) => a.cells[column].innerText.localeCompare(b.cells[column].innerText));
+  rows.forEach(row => table.tBodies[0].appendChild(row));
+}
+</script>
+</body>
+</html>

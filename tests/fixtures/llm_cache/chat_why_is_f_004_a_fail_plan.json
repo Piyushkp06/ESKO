@@ -1,0 +1,10 @@
+{
+  "tool_calls": [
+    {
+      "name": "get_finding",
+      "arguments": {
+        "finding_id": "F-004"
+      }
+    }
+  ]
+}

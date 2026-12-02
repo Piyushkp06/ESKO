@@ -1,0 +1,1047 @@
+from __future__ import annotations
+
+import html
+import os
+from pathlib import Path
+from typing import Any, Literal
+
+import streamlit as st
+import yaml
+from PIL import Image, ImageDraw
+from pydantic import ValidationError
+
+from packguard.chat.agent import prepare_finding_question, run_agent_turn
+from packguard.chat.tools import ChatToolContext
+from packguard.evidence.overlay import create_page_overlays
+from packguard.llm.provider import LLMProvider, ProviderError
+from packguard.models import ArtworkModel, ProductSpec, Rule
+from packguard.rules.compiler import (
+    CompiledRuleCandidate,
+    compile_text,
+    dry_run_rules,
+    extract_document_text,
+)
+from packguard.rules.loader import load_rulebook, merge_rulebooks
+from packguard.rules.schema import Rulebook, RulebookDocument
+from packguard.ui.service import (
+    AnalysisState,
+    load_analysis_state,
+    load_human_decisions,
+    rerun_rule,
+    rule_thresholds,
+    run_analysis,
+    run_id,
+    save_human_decision,
+    update_rule_thresholds,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNS_DIR = ROOT / "runs" / "ui"
+_VERDICT_META = {
+    "fail": ("✕", "FAIL"),
+    "needs_review": ("⚠", "REVIEW"),
+    "pass": ("✓", "PASS"),
+}
+def _read_spec(
+    uploaded: Any,
+    selected_path: Path,
+) -> tuple[ProductSpec, bytes, str]:
+    if uploaded is not None:
+        content = uploaded.getvalue()
+        name = Path(uploaded.name).name
+    else:
+        content = selected_path.read_bytes()
+        name = selected_path.name
+    payload = yaml.safe_load(content)
+    if not isinstance(payload, dict):
+        raise ValueError(f"Product spec must be a YAML mapping: {name}")
+    return ProductSpec.model_validate(payload), content, name
+
+
+def _inherit_rulebook_markets(rulebook: Rulebook) -> Rulebook:
+    return rulebook.model_copy(
+        update={
+            "rules": [
+                rule.model_copy(update={"markets": rule.markets or rulebook.markets})
+                for rule in rulebook.rules
+            ]
+        }
+    )
+
+
+def _read_rulebook(
+    uploaded: Any,
+    selected: str,
+) -> tuple[Rulebook, bytes, str]:
+    rulebook_dir = ROOT / "data" / "rulebooks"
+    if selected.startswith("Compiled: "):
+        name = Path(selected.removeprefix("Compiled: ")).name
+        path = ROOT / "runs" / "compiled" / name
+        return load_rulebook(path), path.read_bytes(), name
+    if uploaded is not None:
+        content = uploaded.getvalue()
+        name = Path(uploaded.name).name
+        payload = yaml.safe_load(content)
+        if not isinstance(payload, dict):
+            raise ValueError(f"Rulebook must be a YAML mapping: {name}")
+        return _inherit_rulebook_markets(Rulebook.model_validate(payload)), content, name
+    if selected == "Demo: all rulebooks":
+        paths = [
+            rulebook_dir / "in_fssai_demo.yaml",
+            rulebook_dir / "us_fda_demo.yaml",
+            rulebook_dir / "company_brand_demo.yaml",
+        ]
+        books = [load_rulebook(path) for path in paths]
+        book = merge_rulebooks(books)
+        content = yaml.safe_dump(
+            book.model_dump(mode="json", by_alias=True),
+            sort_keys=False,
+            allow_unicode=True,
+        ).encode("utf-8")
+        return book, content, "demo_all_rulebooks.yaml"
+    path = rulebook_dir / selected
+    return load_rulebook(path), path.read_bytes(), path.name
+
+
+def _safe_write_input(run_dir: Path, group: str, name: str, content: bytes) -> Path:
+    directory = run_dir / "inputs" / group
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / Path(name).name
+    path.write_bytes(content)
+    return path
+
+
+def _available_runs() -> list[Path]:
+    if not RUNS_DIR.is_dir():
+        return []
+    return sorted(
+        (
+            path
+            for path in RUNS_DIR.iterdir()
+            if path.is_dir() and (path / "analysis.json").is_file()
+        ),
+        key=lambda path: path.stat().st_mtime,
+        reverse=True,
+    )
+
+
+def _cache_default() -> str:
+    configured = os.getenv("LLM_CACHE_DIR")
+    if configured:
+        return str(Path(configured).expanduser())
+    return str(ROOT / "tests" / "fixtures" / "llm_cache")
+
+
+def _threshold_values_from_form(
+    rule: Rule,
+    form_prefix: str,
+) -> dict[tuple[str, ...], float]:
+    values: dict[tuple[str, ...], float] = {}
+    for path, current in rule_thresholds(rule):
+        key = form_prefix + "-" + "-".join(path)
+        values[path] = st.number_input(
+            ".".join(path),
+            min_value=0.0,
+            value=float(current),
+            format="%.3f",
+            key=key,
+        )
+    return values
+
+
+def _finding_text(artwork: ArtworkModel, finding: dict[str, Any]) -> str:
+    bbox = finding["bbox"]
+    contained = [
+        block
+        for block in artwork.text
+        if block.bbox.page == bbox["page"]
+        and block.bbox.x0 >= bbox["x0"]
+        and block.bbox.y0 >= bbox["y0"]
+        and block.bbox.x1 <= bbox["x1"]
+        and block.bbox.y1 <= bbox["y1"]
+    ]
+    return "; ".join(
+        f"{block.text} (x-height {block.x_height_mm:.2f} mm)"
+        if block.x_height_mm is not None
+        else block.text
+        for block in contained
+    ) or str(finding.get("title", "No extracted text in this region"))
+
+
+def _readiness(report: dict[str, Any]) -> None:
+    readiness = str(report["readiness"])
+    icon, label = {
+        "READY": ("✓", "READY"),
+        "READY_PENDING_REVIEW": ("⚠", "READY — PENDING REVIEW"),
+        "NOT_READY": ("✕", "NOT READY"),
+    }[readiness]
+    css_class = readiness.casefold()
+    st.markdown(
+        f'<div class="readiness {css_class}">{icon} &nbsp; {label}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_summary(state: AnalysisState) -> None:
+    report = state.report
+    _readiness(report)
+    st.subheader("Verdict counts")
+    metrics = st.columns(3)
+    for column, (key, label) in zip(
+        metrics,
+        (("pass", "✓ PASS"), ("fail", "✕ FAIL"), ("review", "⚠ REVIEW")),
+    ):
+        column.metric(label, report["counts"][key])
+
+    st.subheader("Top blocking issues")
+    blocking = [
+        finding
+        for finding in report["findings"]
+        if finding["verdict"] == "fail"
+    ]
+    if not blocking:
+        st.success("No blocking issues were identified.")
+    for finding in blocking[:5]:
+        st.markdown(
+            f"- **✕ {finding['rule_id']} — {finding['title']}** "
+            f"(confidence {finding['confidence']:.2f})"
+        )
+
+    report_html = state.run_dir / "report.html"
+    report_json = state.run_dir / "report.json"
+    download_columns = st.columns(2)
+    download_columns[0].download_button(
+        "Download HTML report",
+        data=report_html.read_bytes(),
+        file_name="packguard-report.html",
+        mime="text/html",
+        key="download-html-report",
+    )
+    download_columns[1].download_button(
+        "Download JSON report",
+        data=report_json.read_bytes(),
+        file_name="packguard-report.json",
+        mime="application/json",
+        key="download-json-report",
+    )
+    for index, relative_path in enumerate(report["annotated_pages"], start=1):
+        path = state.run_dir / relative_path
+        st.download_button(
+            f"Download annotated page {index} (PNG)",
+            data=path.read_bytes(),
+            file_name=f"annotated-page-{index}.png",
+            mime="image/png",
+            key=f"download-annotated-{index}",
+        )
+
+
+def _render_findings(state: AnalysisState) -> None:
+    findings = state.report["findings"]
+    verdicts = sorted({finding["verdict"] for finding in findings})
+    severities = sorted({finding["severity"] for finding in findings})
+    categories = sorted({finding["category"] for finding in findings})
+    panels = sorted({finding.get("panel") or "Unassigned" for finding in findings})
+    filters = st.columns(4)
+    selected_verdicts = filters[0].multiselect(
+        "Verdict", verdicts, default=verdicts, format_func=lambda value: _VERDICT_META[value][1]
+    )
+    selected_severities = filters[1].multiselect(
+        "Severity", severities, default=severities
+    )
+    selected_categories = filters[2].multiselect(
+        "Category", categories, default=categories
+    )
+    selected_panels = filters[3].multiselect("Panel", panels, default=panels)
+    decisions = {
+        item["finding_id"]: item for item in load_human_decisions(state.run_dir)
+    }
+
+    visible = [
+        finding
+        for finding in findings
+        if finding["verdict"] in selected_verdicts
+        and finding["severity"] in selected_severities
+        and finding["category"] in selected_categories
+        and (finding.get("panel") or "Unassigned") in selected_panels
+    ]
+    if not visible:
+        st.info("No findings match the selected filters.")
+    for finding in visible:
+        icon, label = _VERDICT_META[finding["verdict"]]
+        st.markdown(
+            f'<div class="finding-heading {finding["verdict"]}">'
+            f'{icon} &nbsp; {label} &nbsp; {html.escape(finding["rule_id"])}'
+            f' — {html.escape(finding["title"])}</div>',
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            f"Severity: {finding['severity']} · Category: {finding['category']} · "
+            f"Panel: {finding.get('panel') or 'Unassigned'} · "
+            f"Confidence: {finding['confidence']:.3f} · "
+            f"Reason codes: {', '.join(finding['reason_codes']) or 'none'}"
+        )
+        columns = st.columns(2)
+        columns[0].markdown("**Observed**")
+        columns[0].json(finding["observed"], expanded=False)
+        columns[1].markdown("**Required**")
+        columns[1].json(finding["expected"], expanded=False)
+        citation = finding["rule_citation"]
+        st.markdown(
+            f"**{citation['doc']}**"
+            + (f" · {citation['clause']}" if citation.get("clause") else "")
+        )
+        st.markdown(f"> {citation['quote']}")
+        image_columns = st.columns(min(3, max(1, len(finding["evidence"]))))
+        for index, evidence in enumerate(finding["evidence"]):
+            image_path = state.run_dir / evidence["crop_path"]
+            if image_path.is_file():
+                image_columns[index % len(image_columns)].image(
+                    str(image_path),
+                    caption=f"Page {evidence['bbox']['page']} evidence",
+                )
+        st.markdown(f"**Why it matters:** {finding['explanation']}")
+        st.markdown(f"**Fix:** {finding['fix']}")
+        old_decision = decisions.get(finding["id"])
+        if old_decision:
+            disposition = old_decision["decision"].capitalize()
+            st.info(f"Human disposition: {disposition}. Note: {old_decision['note']}")
+        st.caption(
+            "Human dispositions are recorded separately and do not rewrite the "
+            "automated verdict or release readiness."
+        )
+
+        action_columns = st.columns(2)
+        if action_columns[0].button(
+            "Ask about this",
+            key=f"ask-{finding['id']}",
+            help="Queue this finding as context in the Chat tab.",
+        ):
+            st.session_state["chat_context"] = {
+                "finding_id": finding["id"],
+                "rule_id": finding["rule_id"],
+                "question": prepare_finding_question(finding["id"]),
+            }
+        with st.form(f"decision-form-{finding['id']}"):
+            note = st.text_area(
+                "Required note for acceptance or override",
+                key=f"decision-note-{finding['id']}",
+            )
+            accepted = st.form_submit_button("Accept", type="secondary")
+            overridden = st.form_submit_button("Override", type="primary")
+            if accepted or overridden:
+                try:
+                    save_human_decision(
+                        state.run_dir,
+                        finding_id=finding["id"],
+                        rule_id=finding["rule_id"],
+                        decision="accepted" if accepted else "overridden",
+                        note=note,
+                    )
+                except ValueError as exc:
+                    st.error(str(exc))
+                else:
+                    st.success("Human decision saved to this run and report.")
+                    st.rerun()
+
+
+def _draw_highlight(
+    image_path: Path,
+    finding: dict[str, Any] | None,
+    output_path: Path,
+    page_number: int,
+) -> Path:
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(image_path) as source:
+        image = source.convert("RGB")
+    if finding:
+        draw = ImageDraw.Draw(image)
+        width, height = image.size
+        for evidence in finding["evidence"]:
+            bbox = evidence["bbox"]
+            if bbox["page"] != page_number:
+                continue
+            x0, y0, x1, y1 = (
+                round(bbox["x0"] * width),
+                round(bbox["y0"] * height),
+                round(bbox["x1"] * width),
+                round(bbox["y1"] * height),
+            )
+            draw.rectangle((x0, y0, x1, y1), outline=(22, 111, 190), width=8)
+    image.save(output_path, format="PNG", optimize=False)
+    return output_path
+
+
+def _render_artwork_viewer(state: AnalysisState) -> None:
+    findings = state.report["findings"]
+    available_verdicts = sorted({item["verdict"] for item in findings})
+    available_categories = sorted({item["category"] for item in findings})
+    options = st.columns(2)
+    selected_verdicts = options[0].multiselect(
+        "Show verdicts",
+        available_verdicts,
+        default=available_verdicts,
+        format_func=lambda value: f"{_VERDICT_META[value][0]} {_VERDICT_META[value][1]}",
+    )
+    selected_categories = options[1].multiselect(
+        "Show categories",
+        available_categories,
+        default=available_categories,
+    )
+    visible = [
+        item
+        for item in findings
+        if item["verdict"] in selected_verdicts
+        and item["category"] in selected_categories
+    ]
+    if not state.artwork.pages:
+        st.info("No artwork pages are available.")
+        return
+    page_number = st.selectbox(
+        "Page",
+        options=list(range(1, len(state.artwork.pages) + 1)),
+        format_func=lambda value: f"Page {value}",
+    )
+    page_findings = [
+        item
+        for item in visible
+        if any(
+            evidence["bbox"]["page"] == page_number for evidence in item["evidence"]
+        )
+    ]
+    overlay_dir = state.run_dir / "viewer" / (
+        f"page_{page_number}_{len(page_findings)}"
+    )
+    overlays = create_page_overlays(
+        state.artwork,
+        page_findings,
+        overlay_dir,
+    )
+    selected_id = st.session_state.get("highlight_finding_id")
+    selected = next(
+        (item for item in page_findings if item["id"] == selected_id),
+        None,
+    )
+    image_path = _draw_highlight(
+        overlays[page_number - 1],
+        selected,
+        state.run_dir / "viewer" / f"highlighted_page_{page_number}.png",
+        page_number,
+    )
+    st.image(str(image_path), caption=f"Annotated artwork page {page_number}")
+    st.caption(
+        "Verdicts use both colour and a symbol. Numbered buttons select a finding "
+        "and highlight its evidence."
+    )
+    if page_findings:
+        button_columns = st.columns(min(6, len(page_findings)))
+        for index, finding in enumerate(page_findings):
+            icon, _ = _VERDICT_META[finding["verdict"]]
+            help_text = _finding_text(state.artwork, finding)
+            if button_columns[index % len(button_columns)].button(
+                f"{icon} #{finding['number']} {finding['rule_id']}",
+                key=f"viewer-tag-{finding['id']}",
+                help=help_text,
+            ):
+                st.session_state["highlight_finding_id"] = (
+                    None if selected_id == finding["id"] else finding["id"]
+                )
+        if selected:
+            selected_label = _VERDICT_META[selected["verdict"]][1]
+            st.markdown(
+                f"**Selected #{selected['number']} — {selected['rule_id']}** "
+                f"({selected_label})"
+            )
+            st.write(_finding_text(state.artwork, selected))
+            st.json({"observed": selected["observed"], "expected": selected["expected"]})
+
+
+def _render_rulebook(state: AnalysisState) -> AnalysisState:
+    updated_state = state
+    for rule in state.rulebook.rules:
+        with st.expander(f"{rule.id} — {rule.title}"):
+            st.caption(
+                f"{rule.source.doc}"
+                + (f" · {rule.source.clause}" if rule.source.clause else "")
+            )
+            st.markdown(f"> {rule.source.quote}")
+            thresholds = rule_thresholds(rule)
+            if not thresholds:
+                st.caption("No editable numeric thresholds in this rule.")
+                continue
+            with st.form(f"threshold-form-{rule.id}"):
+                new_values = _threshold_values_from_form(
+                    rule,
+                    f"threshold-{rule.id}",
+                )
+                submitted = st.form_submit_button(
+                    f"Save and re-run {rule.id}",
+                    type="primary",
+                )
+            if submitted:
+                new_rule = update_rule_thresholds(rule, new_values)
+                if new_rule.check == rule.check:
+                    st.info("Thresholds are unchanged.")
+                    continue
+                updated_state = rerun_rule(updated_state, rule.id, new_rule)
+                st.session_state["active_run_dir"] = str(updated_state.run_dir)
+                st.success(
+                    f"Re-ran only {rule.id}; the updated report is saved in this run."
+                )
+                st.rerun()
+    _render_compiler(state)
+    return updated_state
+
+
+def _render_compiler(state: AnalysisState) -> None:
+    st.subheader("Compile rules from a document")
+    uploaded = st.file_uploader(
+        "Upload a regulation or internal guideline",
+        type=["pdf", "docx", "md", "markdown", "txt"],
+        key="compiler-document-upload",
+    )
+    pasted_text = st.text_area(
+        "Or paste rule text",
+        key="compiler-pasted-text",
+        height=120,
+    )
+    if st.button("Compile and dry-run on current artwork", key="compile-rules"):
+        if uploaded is None and not pasted_text.strip():
+            st.error("Upload a document or paste text before compiling.")
+        else:
+            document_name = (
+                Path(uploaded.name).name
+                if uploaded is not None
+                else "Demo internal guideline.txt"
+            )
+            try:
+                text = (
+                    extract_document_text(document_name, uploaded.getvalue())
+                    if uploaded is not None
+                    else pasted_text
+                )
+                provider = LLMProvider(state.llm_mode, cache_dir=state.cache_dir)
+                compilation = compile_text(text, document_name, provider)
+                dry_runs = dry_run_rules(
+                    [candidate.rule for candidate in compilation.candidates],
+                    state.artwork,
+                    state.spec,
+                )
+            except (
+                FileNotFoundError,
+                OSError,
+                ProviderError,
+                ValueError,
+                ValidationError,
+            ) as error:
+                st.error(f"Rule compilation or artwork dry-run failed: {error}")
+            else:
+                st.session_state.pop("compiler-review-table", None)
+                verdict_by_rule = {
+                    item.rule_id: item.verdict for item in dry_runs
+                }
+                candidates = [
+                    candidate.model_copy(
+                        update={
+                            "dry_run_verdict": verdict_by_rule[candidate.rule.id]
+                        }
+                    ).model_dump(mode="json")
+                    for candidate in compilation.candidates
+                ]
+                st.session_state["compiler-review"] = {
+                    "document_name": document_name,
+                    "candidates": candidates,
+                    "discarded": compilation.discarded,
+                }
+                st.rerun()
+
+    review = st.session_state.get("compiler-review")
+    if not review:
+        return
+    for message in review["discarded"]:
+        st.warning(message)
+    candidates = [
+        CompiledRuleCandidate.model_validate(item)
+        for item in review["candidates"]
+    ]
+    if not candidates:
+        st.info("No verbatim rules were compiled from this document.")
+        return
+
+    table_rows = [
+        {
+            "decision": candidate.decision,
+            "rule_id": candidate.rule.id,
+            "title": candidate.rule.title,
+            "check_type": candidate.rule.check.type or "all",
+            "dry_run": candidate.dry_run_verdict or "not run",
+            "source_quote": candidate.rule.source.quote,
+        }
+        for candidate in candidates
+    ]
+    reviewed = st.data_editor(
+        table_rows,
+        key="compiler-review-table",
+        hide_index=True,
+        disabled=["rule_id", "title", "check_type", "dry_run", "source_quote"],
+        column_config={
+            "decision": st.column_config.SelectboxColumn(
+                "Review decision",
+                options=["pending", "accept", "edit", "reject"],
+                required=True,
+            )
+        },
+        use_container_width=True,
+    )
+    reviewed_rows: list[dict[str, str]] = reviewed
+    edited_yaml: dict[int, str] = {}
+    for index, row in enumerate(reviewed_rows):
+        if row["decision"] != "edit":
+            continue
+        candidate = candidates[index]
+        st.text_area(
+            f"Edit YAML for {candidate.rule.id}",
+            value=yaml.safe_dump(
+                candidate.rule.model_dump(mode="json", exclude_none=True),
+                sort_keys=False,
+                allow_unicode=True,
+            ),
+            key=f"compiler-rule-edit-{candidate.rule.id}",
+        )
+        edited_yaml[index] = st.session_state[
+            f"compiler-rule-edit-{candidate.rule.id}"
+        ]
+
+    if st.button("Save accepted rules to rulebook.yaml", key="save-compiled-rules"):
+        accepted: list[Rule] = []
+        try:
+            for index, row in enumerate(reviewed_rows):
+                if row["decision"] == "accept":
+                    accepted.append(candidates[index].rule)
+                elif row["decision"] == "edit":
+                    rule = Rule.model_validate(yaml.safe_load(edited_yaml[index]))
+                    if rule.source.quote not in candidates[index].chunk_text:
+                        raise ValueError(
+                            f"{rule.id}: edited source.quote is not verbatim in its source chunk."
+                        )
+                    accepted.append(rule)
+            if not accepted:
+                raise ValueError("Accept or edit at least one rule before saving.")
+            dry_run_rules(accepted, state.artwork, state.spec)
+            book = Rulebook(
+                rulebook="compiled_rulebook",
+                version="1.0",
+                market=state.spec.market,
+                documents=[RulebookDocument(id=review["document_name"])],
+                rules=accepted,
+            )
+            output = ROOT / "runs" / "compiled" / "rulebook.yaml"
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(
+                yaml.safe_dump(
+                    book.model_dump(mode="json", by_alias=True, exclude_none=True),
+                    sort_keys=False,
+                    allow_unicode=True,
+                ),
+                encoding="utf-8",
+            )
+        except (OSError, TypeError, ValueError, ValidationError, yaml.YAMLError) as error:
+            st.error(f"Could not save the reviewed rulebook: {error}")
+        else:
+            st.success(
+                "Saved only accepted rules. Select Compiled: rulebook.yaml in the "
+                "sidebar to use this rulebook in a new run."
+            )
+            st.session_state.pop("compiler-review", None)
+            st.rerun()
+
+
+def _render_chat(state: AnalysisState) -> None:
+    st.subheader("Grounded chat")
+    queued = st.session_state.get("chat_context")
+    if queued:
+        st.markdown(
+            f"**Focused on {queued['rule_id']}** (finding {queued['finding_id']})"
+        )
+        st.caption(f"Suggested question: {queued['question']}")
+        if st.button(
+            "Ask the suggested question",
+            key=f"chat-queued-{state.run_dir.name}",
+        ):
+            st.session_state["chat-pending-question"] = queued["question"]
+            st.rerun()
+    focused_id = queued.get("finding_id") if queued else None
+    finding = next(
+        (
+            item
+            for item in state.report["findings"]
+            if item["id"] == focused_id
+        ),
+        None,
+    )
+    focused_panel = (finding or {}).get("panel") or "front_pdp"
+    history_key = f"chat-history-{state.run_dir.name}"
+    messages = st.session_state.setdefault(history_key, [])
+    for message in messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+            if message.get("tool_calls"):
+                with st.expander("Tool calls and results"):
+                    st.json(
+                        {
+                            "calls": message["tool_calls"],
+                            "outputs": message.get("tool_outputs", []),
+                        }
+                    )
+            citations = message.get("citations")
+            if citations:
+                st.caption(f"Cited ids: {', '.join(citations)}")
+
+    st.caption(
+        "Answers use the report, selected rulebook, product spec, and extracted artwork. "
+        "Regulatory interpretation must be confirmed by the regulatory team."
+    )
+    suggestion_columns = st.columns(4)
+    suggestions = (
+        "Why is this a fail?",
+        "What clause is this from?",
+        "What would fix it?",
+        f"What if the {focused_panel} panel shrinks 10%?",
+    )
+    for index, suggestion in enumerate(suggestions):
+        if suggestion_columns[index].button(
+            suggestion,
+            key=f"chat-suggestion-{state.run_dir.name}-{index}",
+        ):
+            if focused_id and index < 3:
+                question = suggestion.replace("this", focused_id)
+                if index == 0:
+                    question = f"Why is {focused_id} a fail?"
+                elif index == 1:
+                    question = f"What clause is finding {focused_id} from?"
+                else:
+                    question = f"What would fix finding {focused_id}?"
+            else:
+                question = suggestion
+            st.session_state["chat-pending-question"] = question
+            st.rerun()
+
+    question = st.chat_input("Ask about this review")
+    pending = st.session_state.pop("chat-pending-question", None)
+    if pending:
+        question = pending
+    if not question:
+        return
+
+    messages.append({"role": "user", "content": question})
+    chat_context = ChatToolContext(
+        report=state.report,
+        rulebook=state.rulebook,
+        artwork=state.artwork,
+        spec=state.spec,
+        check_results=state.results,
+        focus_finding_id=focused_id,
+    )
+    provider = LLMProvider(state.llm_mode, cache_dir=state.cache_dir)
+    try:
+        turn = run_agent_turn(
+            question,
+            chat_context,
+            provider,
+            history=messages[:-1][-10:],
+        )
+    except (FileNotFoundError, ProviderError, ValueError) as error:
+        st.error(f"Could not answer from the configured chat provider: {error}")
+        return
+    messages.append(
+        {
+            "role": "assistant",
+            "content": turn.answer,
+            "tool_calls": turn.tool_calls,
+            "tool_outputs": turn.tool_outputs,
+            "citations": (
+                turn.cited_finding_ids
+                + turn.cited_rule_ids
+                + turn.cited_element_ids
+            ),
+        }
+    )
+    st.rerun()
+
+
+def _render_run(state: AnalysisState) -> None:
+    st.info(
+        "Rules are user-supplied; demo thresholds are illustrative and are not legal advice."
+    )
+    tabs = st.tabs(
+        ["Summary", "Findings", "Artwork viewer", "Rulebook", "Chat"]
+    )
+    with tabs[0]:
+        _render_summary(state)
+    with tabs[1]:
+        _render_findings(state)
+    with tabs[2]:
+        _render_artwork_viewer(state)
+    with tabs[3]:
+        _render_rulebook(state)
+    with tabs[4]:
+        _render_chat(state)
+
+
+def _sidebar() -> AnalysisState | None:
+    st.sidebar.header("New artwork review")
+    artwork_upload = st.sidebar.file_uploader(
+        "Upload artwork",
+        type=["pdf", "png", "jpg", "jpeg"],
+        key="artwork-upload",
+    )
+
+    specs_dir = ROOT / "data" / "specs"
+    spec_paths = sorted(specs_dir.glob("*.yaml"))
+    if not spec_paths:
+        raise FileNotFoundError(f"No product specs found in {specs_dir}")
+    spec_names = [path.name for path in spec_paths]
+    default_spec = spec_names.index("demo.yaml") if "demo.yaml" in spec_names else 0
+    selected_spec_name = st.sidebar.selectbox(
+        "Select product spec",
+        spec_names,
+        index=default_spec,
+        key="spec-selection",
+    )
+    spec_upload = st.sidebar.file_uploader(
+        "Or upload a product spec (YAML)",
+        type=["yaml", "yml"],
+        key="spec-upload",
+    )
+
+    rulebook_dir = ROOT / "data" / "rulebooks"
+    compiled_dir = ROOT / "runs" / "compiled"
+    rulebook_names = [
+        "Demo: all rulebooks",
+        *[path.name for path in sorted(rulebook_dir.glob("*.yaml"))],
+        *[
+            f"Compiled: {path.name}"
+            for path in sorted(compiled_dir.glob("*.yaml"))
+        ],
+    ]
+    selected_rulebook = st.sidebar.selectbox(
+        "Select rulebook",
+        rulebook_names,
+        key="rulebook-selection",
+    )
+    rulebook_upload = st.sidebar.file_uploader(
+        "Or upload a rulebook (YAML)",
+        type=["yaml", "yml"],
+        key="rulebook-upload",
+    )
+
+    parse_error: str | None = None
+    spec: ProductSpec | None = None
+    rulebook: Rulebook | None = None
+    spec_bytes = b""
+    rulebook_bytes = b""
+    spec_name = ""
+    rulebook_name = ""
+    try:
+        spec, spec_bytes, spec_name = _read_spec(
+            spec_upload,
+            specs_dir / selected_spec_name,
+        )
+        rulebook, rulebook_bytes, rulebook_name = _read_rulebook(
+            rulebook_upload,
+            selected_rulebook,
+        )
+    except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
+        parse_error = str(exc)
+        st.sidebar.error(parse_error)
+
+    if spec is not None and rulebook is not None:
+        market_options = list(
+            dict.fromkeys(["IN", "US", *rulebook.markets, spec.market])
+        )
+        market = st.sidebar.selectbox(
+            "Market",
+            market_options,
+            index=market_options.index(spec.market)
+            if spec.market in market_options
+            else 0,
+            key="selected-market",
+        )
+        spec = spec.model_copy(update={"market": market})
+    else:
+        market = ""
+
+    is_raster = (
+        artwork_upload is not None
+        and Path(artwork_upload.name).suffix.casefold()
+        in {".png", ".jpg", ".jpeg"}
+    )
+    width_mm = height_mm = dpi = None
+    scale: dict[str, float | None] = {}
+    if is_raster:
+        scale_method = st.sidebar.radio(
+            "Physical scale",
+            ["DPI", "Pack dimensions (mm)", "Unknown"],
+            key="raster-scale-method",
+        )
+        if scale_method == "DPI":
+            dpi = st.sidebar.number_input(
+                "Artwork DPI",
+                min_value=1.0,
+                value=300.0,
+                step=1.0,
+            )
+        elif scale_method == "Pack dimensions (mm)":
+            dimensions = st.sidebar.columns(2)
+            width_mm = dimensions[0].number_input(
+                "Width (mm)", min_value=0.1, value=180.0, step=1.0
+            )
+            height_mm = dimensions[1].number_input(
+                "Height (mm)", min_value=0.1, value=120.0, step=1.0
+            )
+        scale = {
+            "width_mm": width_mm,
+            "height_mm": height_mm,
+            "dpi": dpi,
+        }
+
+    llm_mode: Literal["cache", "live"] = st.sidebar.selectbox(
+        "LLM mode",
+        ["cache", "live"],
+        key="llm-mode",
+    )
+    cache_dir = Path(_cache_default())
+    if llm_mode == "cache":
+        cache_dir = Path(
+            st.sidebar.text_input(
+                "LLM cache directory",
+                value=str(cache_dir),
+                help="Cache mode requires a JSON response for each requested cache key.",
+            )
+        ).expanduser()
+    else:
+        st.sidebar.warning(
+            "Live mode requires injected provider callbacks; use cache mode unless "
+            "a live adapter is configured by the host."
+        )
+
+    run_clicked = st.sidebar.button(
+        "Run",
+        type="primary",
+        disabled=artwork_upload is None or spec is None or rulebook is None,
+        key="run-packguard",
+    )
+    if run_clicked:
+        if parse_error:
+            st.error("Resolve the selected spec or rulebook error before running.")
+        elif artwork_upload is None or spec is None or rulebook is None:
+            st.error("Artwork, a valid spec, and a valid rulebook are required.")
+        else:
+            artwork_bytes = artwork_upload.getvalue()
+            scale = scale if is_raster else {}
+            identifier = run_id(
+                artwork_bytes,
+                spec_bytes,
+                rulebook_bytes,
+                market,
+                scale,
+            )
+            run_dir = RUNS_DIR / identifier
+            artwork_path = _safe_write_input(
+                run_dir,
+                "artwork",
+                artwork_upload.name,
+                artwork_bytes,
+            )
+            _safe_write_input(run_dir, "spec", spec_name, spec_bytes)
+            _safe_write_input(run_dir, "rulebook", rulebook_name, rulebook_bytes)
+            progress_bar = st.sidebar.progress(0.0, text="Preparing analysis")
+
+            def progress(value: float, label: str) -> None:
+                progress_bar.progress(value, text=label)
+
+            try:
+                state = run_analysis(
+                    artwork_path,
+                    spec,
+                    rulebook,
+                    run_dir,
+                    llm_mode=llm_mode,
+                    cache_dir=cache_dir,
+                    width_mm=width_mm,
+                    height_mm=height_mm,
+                    dpi=dpi,
+                    progress=progress,
+                )
+            except (FileNotFoundError, OSError, ValueError, ProviderError, ValidationError) as exc:
+                st.error(f"PackGuard could not complete this run: {exc}")
+            else:
+                st.session_state["active_run_dir"] = str(state.run_dir)
+
+    runs = _available_runs()
+    options = ["New analysis", *[path.name for path in runs]]
+    active_run_dir = st.session_state.get("active_run_dir")
+    default_run_name = (
+        Path(active_run_dir).name
+        if active_run_dir and Path(active_run_dir).name in options
+        else (runs[0].name if runs else "New analysis")
+    )
+    selected_run = st.sidebar.selectbox(
+        "Open a saved run",
+        options,
+        index=options.index(default_run_name),
+        key=f"saved-run-selection-{default_run_name}",
+    )
+    if selected_run == "New analysis":
+        st.session_state.pop("active_run_dir", None)
+        return None
+
+    selected_path = RUNS_DIR / selected_run
+    if active_run_dir != str(selected_path):
+        state = load_analysis_state(selected_path)
+        st.session_state["active_run_dir"] = str(selected_path)
+    else:
+        state = load_analysis_state(selected_path)
+    return state
+
+
+def main() -> None:
+    st.set_page_config(
+        page_title="PackGuard",
+        page_icon="🛡️",
+        layout="wide",
+        initial_sidebar_state="expanded",
+    )
+    st.markdown(
+        """
+        <style>
+        html, body, [class*="css"] { font-size: 18px; }
+        h1 { font-size: 2.6rem !important; }
+        h2 { font-size: 2.0rem !important; }
+        h3 { font-size: 1.45rem !important; }
+        button, input, textarea, select { font-size: 1.05rem !important; }
+        .readiness { padding: 1.1rem 1.4rem; border-radius: .55rem;
+                     font-size: 1.7rem; font-weight: 800; margin: .5rem 0 1.2rem; }
+        .ready { background: #d7f0dd; color: #14532d; border: 2px solid #188038; }
+        .ready_pending_review { background: #fff3cd; color: #593f00;
+                                border: 2px solid #a56a00; }
+        .not_ready { background: #fde2e1; color: #7a1712; border: 2px solid #b3261e; }
+        .finding-heading { border-left: 8px solid; padding: .8rem 1rem;
+                           font-size: 1.3rem; font-weight: 800; margin-top: 1.5rem; }
+        .finding-heading.pass { border-color: #188038; background: #e5f4e9; color: #14532d; }
+        .finding-heading.fail { border-color: #b3261e; background: #fde2e1; color: #7a1712; }
+        .finding-heading.needs_review { border-color: #a56a00; background: #fff3cd; color: #593f00; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.title("PackGuard artwork review")
+    state = _sidebar()
+    if state is None:
+        st.info("Upload artwork and select a spec and rulebook, then choose Run.")
+        st.caption("Completed runs can be reopened from the sidebar after a refresh.")
+        return
+    _render_run(state)
+
+
+if __name__ == "__main__":
+    main()

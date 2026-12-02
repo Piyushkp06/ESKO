@@ -1,0 +1,37 @@
+{
+  "pack": "pack_18_almond_grid",
+  "product": "Almond Dusk Bar",
+  "sku": "AUDIT-id",
+  "artwork": "C:\\Users\\pkpan\\FORGE\\runs\\audit\\packs-17-19\\artwork\\pack_18_almond_grid.pdf",
+  "spec": "C:\\Users\\pkpan\\FORGE\\runs\\audit\\packs-17-19\\specs\\pack_18_almond_grid.yaml",
+  "panels": {
+    "panels": [
+      {
+        "name": "front_pdp",
+        "bbox": {
+          "page": 1,
+          "x0": 0.0,
+          "y0": 0.0,
+          "x1": 0.62,
+          "y1": 1.0
+        }
+      },
+      {
+        "name": "back",
+        "bbox": {
+          "page": 1,
+          "x0": 0.62,
+          "y0": 0.0,
+          "x1": 1.0,
+          "y1": 1.0
+        }
+      }
+    ]
+  },
+  "planted_defect": "Allergen not bold",
+  "expected": {
+    "R-IN-004": "pass",
+    "R-IN-005": "fail",
+    "R-IN-008": "pass"
+  }
+}
