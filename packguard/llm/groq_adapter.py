@@ -48,6 +48,17 @@ class GroqAdapter:
         if not api_key and provider_name == "groq":
             api_key = os.getenv("LLM_API_KEY")
         if not api_key:
+            try:
+                import streamlit as st
+
+                api_key = st.secrets.get("GROQ_API_KEY") or (
+                    st.secrets.get("LLM_API_KEY") if provider_name == "groq" else None
+                )
+            except Exception:
+                api_key = None
+        if isinstance(api_key, str):
+            api_key = api_key.strip().strip('"').strip("'")
+        if not api_key:
             raise ProviderError(
                 "Groq API key not found; set GROQ_API_KEY in the project .env file"
             )
