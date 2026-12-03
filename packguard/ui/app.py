@@ -1111,7 +1111,7 @@ def _sidebar() -> AnalysisState | None:
     default_run_name = (
         Path(active_run_dir).name
         if active_run_dir and Path(active_run_dir).name in options
-        else (runs[0].name if runs else "New analysis")
+        else "New analysis"
     )
     selected_run = st.sidebar.selectbox(
         "Open a saved run",
