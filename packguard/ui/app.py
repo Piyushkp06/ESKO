@@ -17,6 +17,7 @@ from packguard.llm.factory import create_provider
 from packguard.llm.groq_adapter import groq_is_configured
 from packguard.llm.provider import CacheMissError, ProviderError
 from packguard.models import ArtworkModel, ProductSpec, Rule
+from packguard.specs import load_product_spec_bytes
 from packguard.rules.compiler import (
     CompiledRuleCandidate,
     compile_text,
@@ -64,10 +65,7 @@ def _read_spec(
     else:
         content = selected_path.read_bytes()
         name = selected_path.name
-    payload = yaml.safe_load(content)
-    if not isinstance(payload, dict):
-        raise ValueError(f"Product spec must be a YAML mapping: {name}")
-    return ProductSpec.model_validate(payload), content, name
+    return load_product_spec_bytes(content, name), content, name
 
 
 def _read_regulation(
@@ -834,7 +832,14 @@ def _sidebar() -> AnalysisState | None:
     )
 
     specs_dir = ROOT / "data" / "specs"
-    spec_paths = sorted(specs_dir.glob("*.yaml"))
+    spec_paths = sorted(
+        [
+            *specs_dir.glob("*.yaml"),
+            *specs_dir.glob("*.yml"),
+            *specs_dir.glob("*.xlsx"),
+        ],
+        key=lambda path: path.name,
+    )
     if not spec_paths:
         raise FileNotFoundError(f"No product specs found in {specs_dir}")
     spec_names = ["Choose a product spec..."] + [
@@ -851,8 +856,8 @@ def _sidebar() -> AnalysisState | None:
         key="spec-selection",
     )
     spec_upload = st.sidebar.file_uploader(
-        "Or upload a product spec (YAML)",
-        type=["yaml", "yml"],
+        "Or upload a product spec (YAML or XLSX)",
+        type=["yaml", "yml", "xlsx"],
         key="spec-upload",
     )
 

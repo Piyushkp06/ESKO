@@ -1,0 +1,160 @@
+{
+  "annotated_pages": [
+    "annotated/page_1.png"
+  ],
+  "counts": {
+    "fail": 0,
+    "pass": 1,
+    "review": 1
+  },
+  "findings": [
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.6834761884788582,
+        "x1": 0.9617602225222539,
+        "y0": 0.34851749048875974,
+        "y1": 0.5015696947045112
+      },
+      "category": "mandatory_text",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6834761884788582,
+            "x1": 0.9617602225222539,
+            "y0": 0.34851749048875974,
+            "y1": 0.5015696947045112
+          },
+          "crop_path": "evidence/F-0001-R-US-001_1.png",
+          "label": "Evidence for R-US-001"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595702367038532,
+            "x1": 0.9617602225222539,
+            "y0": 0.4503917548442897,
+            "y1": 0.47126862104033207
+          },
+          "crop_path": "evidence/F-0001-R-US-001_2.png",
+          "label": "Evidence for R-US-001"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8671537836302854,
+            "x1": 0.958286524230961,
+            "y0": 0.5105566498309182,
+            "y1": 0.5307499529560054
+          },
+          "crop_path": "evidence/F-0001-R-US-001_3.png",
+          "label": "Evidence for R-US-001"
+        }
+      ],
+      "expected": {
+        "panels": null,
+        "pattern": "Nutrition Facts"
+      },
+      "explanation": "Nutrition information is required for the selected product.",
+      "fix": "Add a Nutrition Facts panel.",
+      "id": "F-0001-R-US-001",
+      "number": 1,
+      "observed": {
+        "matches": [
+          "OA Nutrition Facts",
+          "Nutrition Facts",
+          "NUTRITION FACTS"
+        ]
+      },
+      "panel": null,
+      "reason_codes": [],
+      "rule_citation": {
+        "clause": "Nutrition panel (illustrative)",
+        "doc": "FDA-FOOD-LABELING-DEMO",
+        "quote": "A Nutrition Facts panel is present."
+      },
+      "rule_id": "R-US-001",
+      "severity": "legal_mandatory",
+      "title": "Nutrition Facts panel is present",
+      "verdict": "pass"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
+      },
+      "category": "copy_fidelity",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
+          },
+          "crop_path": "evidence/F-0002-R-US-002_1.png",
+          "label": "Evidence for R-US-002"
+        }
+      ],
+      "expected": {
+        "net_quantity": {
+          "unit": "ml",
+          "value": 500.0
+        }
+      },
+      "explanation": "The quantity statement must match the product specification.",
+      "fix": "Correct the net quantity statement.",
+      "id": "F-0002-R-US-002",
+      "number": 2,
+      "observed": {
+        "net_quantity": null
+      },
+      "panel": null,
+      "reason_codes": [
+        "MISSING_EXTRACTED_FIELD"
+      ],
+      "rule_citation": {
+        "clause": "Net quantity (illustrative)",
+        "doc": "FDA-FOOD-LABELING-DEMO",
+        "quote": "The net quantity agrees with approved product data."
+      },
+      "rule_id": "R-US-002",
+      "severity": "numeric_match",
+      "title": "Net quantity matches approved specification",
+      "verdict": "needs_review"
+    }
+  ],
+  "human_decisions": [],
+  "market": "US",
+  "product": "Oat Drink",
+  "readiness": "READY_PENDING_REVIEW",
+  "rulebook": "us_fda_demo",
+  "rulebook_version": "0.1",
+  "rules_coverage": [
+    {
+      "category": "mandatory_text",
+      "finding_id": "F-0001-R-US-001",
+      "rule_id": "R-US-001",
+      "skipped_reason": null,
+      "title": "Nutrition Facts panel is present",
+      "verdict": "pass"
+    },
+    {
+      "category": "copy_fidelity",
+      "finding_id": "F-0002-R-US-002",
+      "rule_id": "R-US-002",
+      "skipped_reason": null,
+      "title": "Net quantity matches approved specification",
+      "verdict": "needs_review"
+    }
+  ],
+  "sku": "SKU-402",
+  "timestamp": "2026-12-03T05:53:48.512529+00:00"
+}

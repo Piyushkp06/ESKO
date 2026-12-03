@@ -1,0 +1,2563 @@
+{
+  "annotated_pages": [
+    "annotated/page_1.png"
+  ],
+  "counts": {
+    "fail": 1,
+    "pass": 4,
+    "review": 4
+  },
+  "findings": [
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
+      },
+      "category": "typography",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
+          },
+          "crop_path": "evidence/F-0009-R-US-011_1.png",
+          "label": "Evidence for R-US-011"
+        }
+      ],
+      "expected": {
+        "measure": "x_height",
+        "min_mm": null
+      },
+      "explanation": "Small mandatory text can be illegible to consumers.",
+      "fix": "Increase the x-height to at least None mm.",
+      "id": "F-0009-R-US-011",
+      "number": 1,
+      "observed": {
+        "pdp_area_cm2": null
+      },
+      "panel": null,
+      "reason_codes": [
+        "NO_PDP_AREA"
+      ],
+      "rule_citation": {
+        "clause": "21 CFR 101.2 / 101.7(i)",
+        "doc": "FDA-21CFR101",
+        "quote": "Mandatory label text meets minimum type size."
+      },
+      "rule_id": "R-US-011",
+      "severity": "legal_mandatory",
+      "title": "Minimum height of mandatory text by PDP area",
+      "verdict": "needs_review"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.6518163726620483,
+        "x1": 0.6890117072824193,
+        "y0": 0.3472819859372603,
+        "y1": 0.46036257007071785
+      },
+      "category": "claims",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6518163726620483,
+            "x1": 0.6890117072824193,
+            "y0": 0.3472819859372603,
+            "y1": 0.46036257007071785
+          },
+          "crop_path": "evidence/F-0005-R-US-007_1.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6834761884788582,
+            "x1": 0.7420527496545289,
+            "y0": 0.34851749048875974,
+            "y1": 0.46824259439474897
+          },
+          "crop_path": "evidence/F-0005-R-US-007_2.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.602712348949719,
+            "x1": 0.6586381262453299,
+            "y0": 0.3487878452992523,
+            "y1": 0.46791269379614164
+          },
+          "crop_path": "evidence/F-0005-R-US-007_3.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5595574740202397,
+            "x1": 0.6249885220869057,
+            "y0": 0.36163503251990214,
+            "y1": 0.4810929423396968
+          },
+          "crop_path": "evidence/F-0005-R-US-007_4.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7197365219070377,
+            "x1": 0.7815121616755222,
+            "y0": 0.3622432744020051,
+            "y1": 0.4801049902305398
+          },
+          "crop_path": "evidence/F-0005-R-US-007_5.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.29872714194862654,
+            "x1": 0.3227377316696311,
+            "y0": 0.3701995511997263,
+            "y1": 0.43786727193031866
+          },
+          "crop_path": "evidence/F-0005-R-US-007_6.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2740767412324804,
+            "x1": 0.30130407514093743,
+            "y0": 0.37117426777588525,
+            "y1": 0.44127346033499837
+          },
+          "crop_path": "evidence/F-0005-R-US-007_7.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.24343933351395694,
+            "x1": 0.28625414574663494,
+            "y0": 0.37657247444864833,
+            "y1": 0.45020998497640013
+          },
+          "crop_path": "evidence/F-0005-R-US-007_8.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7442201858609493,
+            "x1": 0.8262768257250357,
+            "y0": 0.38104616926423646,
+            "y1": 0.5015696947045112
+          },
+          "crop_path": "evidence/F-0005-R-US-007_9.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5168591649671798,
+            "x1": 0.5967708048747217,
+            "y0": 0.38293408117575334,
+            "y1": 0.5014883060538369
+          },
+          "crop_path": "evidence/F-0005-R-US-007_10.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21790652689874912,
+            "x1": 0.26562701335821254,
+            "y0": 0.3910283856747396,
+            "y1": 0.46190432623009464
+          },
+          "crop_path": "evidence/F-0005-R-US-007_11.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1949258082812529,
+            "x1": 0.24980277355503938,
+            "y0": 0.40864101385198714,
+            "y1": 0.47794610265197185
+          },
+          "crop_path": "evidence/F-0005-R-US-007_12.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.17738702568823078,
+            "x1": 0.23425277557666357,
+            "y0": 0.4335502022919992,
+            "y1": 0.49450479860034097
+          },
+          "crop_path": "evidence/F-0005-R-US-007_13.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30025011459019413,
+            "x1": 0.30647171029785136,
+            "y0": 0.440129447463626,
+            "y1": 0.4574275271317138
+          },
+          "crop_path": "evidence/F-0005-R-US-007_14.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30024985480203764,
+            "x1": 0.30647145050969493,
+            "y0": 0.4401296450088946,
+            "y1": 0.45742772467698245
+          },
+          "crop_path": "evidence/F-0005-R-US-007_15.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2913963452813213,
+            "x1": 0.299258267025949,
+            "y0": 0.44098970066699184,
+            "y1": 0.4587404694285151
+          },
+          "crop_path": "evidence/F-0005-R-US-007_16.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.29139610911027,
+            "x1": 0.29925803085489766,
+            "y0": 0.4409898699915078,
+            "y1": 0.45874063875303106
+          },
+          "crop_path": "evidence/F-0005-R-US-007_17.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2730594344289025,
+            "x1": 0.2839005595175611,
+            "y0": 0.44557557297440753,
+            "y1": 0.4641170590047398
+          },
+          "crop_path": "evidence/F-0005-R-US-007_18.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.27305924549206145,
+            "x1": 0.28390037058072004,
+            "y0": 0.4455757422989235,
+            "y1": 0.46411722832925584
+          },
+          "crop_path": "evidence/F-0005-R-US-007_19.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.26390702682563055,
+            "x1": 0.2757670410639109,
+            "y0": 0.4496398693311422,
+            "y1": 0.4682836838106234
+          },
+          "crop_path": "evidence/F-0005-R-US-007_20.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.26390686150589465,
+            "x1": 0.27576687574417497,
+            "y0": 0.44964003865565816,
+            "y1": 0.46828385313513937
+          },
+          "crop_path": "evidence/F-0005-R-US-007_21.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.25591565972777225,
+            "x1": 0.2679987847582383,
+            "y0": 0.45469366993843024,
+            "y1": 0.47284088383333545
+          },
+          "crop_path": "evidence/F-0005-R-US-007_22.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2559154944080363,
+            "x1": 0.2679986194385024,
+            "y0": 0.4546938392629462,
+            "y1": 0.4728410531578514
+          },
+          "crop_path": "evidence/F-0005-R-US-007_23.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.16279614196638661,
+            "x1": 0.22283449567277952,
+            "y0": 0.46035235415825454,
+            "y1": 0.5150839358558096
+          },
+          "crop_path": "evidence/F-0005-R-US-007_24.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6546436707858677,
+            "x1": 0.6648435678530766,
+            "y0": 0.46383157787082097,
+            "y1": 0.49258612606842356
+          },
+          "crop_path": "evidence/F-0005-R-US-007_25.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6467203209507907,
+            "x1": 0.6525958788340481,
+            "y0": 0.4651416698716035,
+            "y1": 0.49352548204149826
+          },
+          "crop_path": "evidence/F-0005-R-US-007_26.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6879312719568227,
+            "x1": 0.701065499868311,
+            "y0": 0.46519178992832944,
+            "y1": 0.49476307492869465
+          },
+          "crop_path": "evidence/F-0005-R-US-007_27.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.700813080248656,
+            "x1": 0.7170613179402711,
+            "y0": 0.46811802799250324,
+            "y1": 0.49858230226932104
+          },
+          "crop_path": "evidence/F-0005-R-US-007_28.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23836257697759247,
+            "x1": 0.2516834508709422,
+            "y0": 0.4698925489198281,
+            "y1": 0.48668443294743524
+          },
+          "crop_path": "evidence/F-0005-R-US-007_29.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23836243527496168,
+            "x1": 0.2516833091683114,
+            "y0": 0.4698926618028388,
+            "y1": 0.4866845458304459
+          },
+          "crop_path": "evidence/F-0005-R-US-007_30.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7148174567816423,
+            "x1": 0.7329313513102959,
+            "y0": 0.4731435514056249,
+            "y1": 0.5040539675612608
+          },
+          "crop_path": "evidence/F-0005-R-US-007_31.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23496256405431254,
+            "x1": 0.24625645266546428,
+            "y0": 0.47656599496383734,
+            "y1": 0.48999427570253024
+          },
+          "crop_path": "evidence/F-0005-R-US-007_32.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23496242235168174,
+            "x1": 0.24625631096283349,
+            "y0": 0.476566107846848,
+            "y1": 0.4899943885855409
+          },
+          "crop_path": "evidence/F-0005-R-US-007_33.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.591414681601746,
+            "x1": 0.6093255162604714,
+            "y0": 0.48142030307056466,
+            "y1": 0.5113281487671651
+          },
+          "crop_path": "evidence/F-0005-R-US-007_34.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.740284962101159,
+            "x1": 0.7601942289619772,
+            "y0": 0.48768451998023643,
+            "y1": 0.5178575843103452
+          },
+          "crop_path": "evidence/F-0005-R-US-007_35.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7515218390205212,
+            "x1": 0.77192177485757,
+            "y0": 0.4966524543193499,
+            "y1": 0.5258117727723695
+          },
+          "crop_path": "evidence/F-0005-R-US-007_36.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5660412668290767,
+            "x1": 0.5873151300244447,
+            "y0": 0.49790466555642465,
+            "y1": 0.5275294571038351
+          },
+          "crop_path": "evidence/F-0005-R-US-007_37.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21512861214176157,
+            "x1": 0.23010665106804107,
+            "y0": 0.5065331606825313,
+            "y1": 0.5197035037419024
+          },
+          "crop_path": "evidence/F-0005-R-US-007_38.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21512851767334104,
+            "x1": 0.23010655659962054,
+            "y0": 0.5065332171240366,
+            "y1": 0.5197035601834078
+          },
+          "crop_path": "evidence/F-0005-R-US-007_39.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5547512514231667,
+            "x1": 0.5775549362205905,
+            "y0": 0.5074935693370911,
+            "y1": 0.536957897684871
+          },
+          "crop_path": "evidence/F-0005-R-US-007_40.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.20889657767363579,
+            "x1": 0.2240930748223899,
+            "y0": 0.5255511259007923,
+            "y1": 0.5370592666284294
+          },
+          "crop_path": "evidence/F-0005-R-US-007_41.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.20889667214205632,
+            "x1": 0.22409316929081044,
+            "y0": 0.5255511259007923,
+            "y1": 0.5370592666284294
+          },
+          "crop_path": "evidence/F-0005-R-US-007_42.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2069113474333119,
+            "x1": 0.22203640283904055,
+            "y0": 0.5350292350065117,
+            "y1": 0.5458071919797975
+          },
+          "crop_path": "evidence/F-0005-R-US-007_43.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2069114182846273,
+            "x1": 0.22203647369035595,
+            "y0": 0.5350292350065117,
+            "y1": 0.5458071919797975
+          },
+          "crop_path": "evidence/F-0005-R-US-007_44.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1632546090197692,
+            "x1": 0.18171090433863227,
+            "y0": 0.5491066494979133,
+            "y1": 0.5578897943486024
+          },
+          "crop_path": "evidence/F-0005-R-US-007_45.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.06946120078053587,
+            "x1": 0.07307679063946429,
+            "y0": 0.5835998595283816,
+            "y1": 0.5953107381431354
+          },
+          "crop_path": "evidence/F-0005-R-US-007_46.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.06726688830847491,
+            "x1": 0.07088247816740333,
+            "y0": 0.6086636694722234,
+            "y1": 0.6203745480869772
+          },
+          "crop_path": "evidence/F-0005-R-US-007_47.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.15416171652143093,
+            "y0": 0.6184619147961293,
+            "y1": 0.6272450596468184
+          },
+          "crop_path": "evidence/F-0005-R-US-007_48.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.06948840178137211,
+            "x1": 0.07310399164030053,
+            "y0": 0.6337266327934854,
+            "y1": 0.6454375114082392
+          },
+          "crop_path": "evidence/F-0005-R-US-007_49.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.06944608583325114,
+            "x1": 0.07306167569217957,
+            "y0": 0.6587894832317367,
+            "y1": 0.6705003618464906
+          },
+          "crop_path": "evidence/F-0005-R-US-007_50.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.20281673183098314,
+            "y0": 0.6735688607248286,
+            "y1": 0.6830344962578717
+          },
+          "crop_path": "evidence/F-0005-R-US-007_51.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1577973336855116,
+            "x1": 0.20281673183098314,
+            "y0": 0.6739461721879064,
+            "y1": 0.6827293170385955
+          },
+          "crop_path": "evidence/F-0005-R-US-007_52.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.0607631862800112,
+            "x1": 0.15348735370148053,
+            "y0": 0.6952705066381418,
+            "y1": 0.7037608894007256
+          },
+          "crop_path": "evidence/F-0005-R-US-007_53.png",
+          "label": "Evidence for R-US-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.0607631862800112,
+            "x1": 0.16645516368165353,
+            "y0": 0.702206038812114,
+            "y1": 0.7106964215746977
+          },
+          "crop_path": "evidence/F-0005-R-US-007_54.png",
+          "label": "Evidence for R-US-007"
+        }
+      ],
+      "expected": {
+        "rules": [
+          {
+            "condition": "sugars_g_per_100 <= 0.5",
+            "phrases": [
+              "sugar free",
+              "sugar-free",
+              "no sugar",
+              "no added sugar"
+            ]
+          }
+        ]
+      },
+      "explanation": "Claims must be substantiated by product composition.",
+      "fix": "Remove or substantiate the sugar claim.",
+      "id": "F-0005-R-US-007",
+      "number": 2,
+      "observed": {
+        "claims": [
+          {
+            "claim": "Organic",
+            "condition": null,
+            "pass": true
+          },
+          {
+            "claim": "Natural",
+            "condition": null,
+            "pass": true
+          },
+          {
+            "claim": "organic",
+            "condition": null,
+            "pass": true
+          },
+          {
+            "claim": "vegan",
+            "condition": null,
+            "pass": true
+          }
+        ]
+      },
+      "panel": null,
+      "reason_codes": [],
+      "rule_citation": {
+        "clause": "21 CFR 101.60(c)",
+        "doc": "FDA-21CFR101",
+        "quote": "Sugar claims must meet regulatory thresholds."
+      },
+      "rule_id": "R-US-007",
+      "severity": "legal_mandatory",
+      "title": "Sugar-free / no-added-sugar claims meet sugar threshold",
+      "verdict": "pass"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
+      },
+      "category": "copy_fidelity",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
+          },
+          "crop_path": "evidence/F-0002-R-US-004_1.png",
+          "label": "Evidence for R-US-004"
+        }
+      ],
+      "expected": {
+        "allergens": [],
+        "emphasis": "bold",
+        "require_contains_statement": false
+      },
+      "explanation": "Undeclared allergens pose a severe health risk.",
+      "fix": "Declare and emphasize every allergen from the approved spec.",
+      "id": "F-0002-R-US-004",
+      "number": 3,
+      "observed": {
+        "allergens": []
+      },
+      "panel": null,
+      "reason_codes": [],
+      "rule_citation": {
+        "clause": "FALCPA / 21 U.S.C. 343(w)",
+        "doc": "FDA-21CFR101",
+        "quote": "Major food allergens must be declared clearly."
+      },
+      "rule_id": "R-US-004",
+      "severity": "legal_mandatory",
+      "title": "Allergens declared and consistent with spec",
+      "verdict": "pass"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.6518163726620483,
+        "x1": 0.6890117072824193,
+        "y0": 0.3472819859372603,
+        "y1": 0.46036257007071785
+      },
+      "category": "copy_fidelity",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6518163726620483,
+            "x1": 0.6890117072824193,
+            "y0": 0.3472819859372603,
+            "y1": 0.46036257007071785
+          },
+          "crop_path": "evidence/F-0006-R-US-008_1.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.602712348949719,
+            "x1": 0.6586381262453299,
+            "y0": 0.3487878452992523,
+            "y1": 0.46791269379614164
+          },
+          "crop_path": "evidence/F-0006-R-US-008_2.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.29872714194862654,
+            "x1": 0.3227377316696311,
+            "y0": 0.3701995511997263,
+            "y1": 0.43786727193031866
+          },
+          "crop_path": "evidence/F-0006-R-US-008_3.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7442201858609493,
+            "x1": 0.8262768257250357,
+            "y0": 0.38104616926423646,
+            "y1": 0.5015696947045112
+          },
+          "crop_path": "evidence/F-0006-R-US-008_4.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21790652689874912,
+            "x1": 0.26562701335821254,
+            "y0": 0.3910283856747396,
+            "y1": 0.46190432623009464
+          },
+          "crop_path": "evidence/F-0006-R-US-008_5.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1949258082812529,
+            "x1": 0.24980277355503938,
+            "y0": 0.40864101385198714,
+            "y1": 0.47794610265197185
+          },
+          "crop_path": "evidence/F-0006-R-US-008_6.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30025011459019413,
+            "x1": 0.30647171029785136,
+            "y0": 0.440129447463626,
+            "y1": 0.4574275271317138
+          },
+          "crop_path": "evidence/F-0006-R-US-008_7.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30024985480203764,
+            "x1": 0.30647145050969493,
+            "y0": 0.4401296450088946,
+            "y1": 0.45742772467698245
+          },
+          "crop_path": "evidence/F-0006-R-US-008_8.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2913963452813213,
+            "x1": 0.299258267025949,
+            "y0": 0.44098970066699184,
+            "y1": 0.4587404694285151
+          },
+          "crop_path": "evidence/F-0006-R-US-008_9.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.29139610911027,
+            "x1": 0.29925803085489766,
+            "y0": 0.4409898699915078,
+            "y1": 0.45874063875303106
+          },
+          "crop_path": "evidence/F-0006-R-US-008_10.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6546436707858677,
+            "x1": 0.6648435678530766,
+            "y0": 0.46383157787082097,
+            "y1": 0.49258612606842356
+          },
+          "crop_path": "evidence/F-0006-R-US-008_11.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6467203209507907,
+            "x1": 0.6525958788340481,
+            "y0": 0.4651416698716035,
+            "y1": 0.49352548204149826
+          },
+          "crop_path": "evidence/F-0006-R-US-008_12.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23836257697759247,
+            "x1": 0.2516834508709422,
+            "y0": 0.4698925489198281,
+            "y1": 0.48668443294743524
+          },
+          "crop_path": "evidence/F-0006-R-US-008_13.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23836243527496168,
+            "x1": 0.2516833091683114,
+            "y0": 0.4698926618028388,
+            "y1": 0.4866845458304459
+          },
+          "crop_path": "evidence/F-0006-R-US-008_14.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23496256405431254,
+            "x1": 0.24625645266546428,
+            "y0": 0.47656599496383734,
+            "y1": 0.48999427570253024
+          },
+          "crop_path": "evidence/F-0006-R-US-008_15.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23496242235168174,
+            "x1": 0.24625631096283349,
+            "y0": 0.476566107846848,
+            "y1": 0.4899943885855409
+          },
+          "crop_path": "evidence/F-0006-R-US-008_16.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.591414681601746,
+            "x1": 0.6093255162604714,
+            "y0": 0.48142030307056466,
+            "y1": 0.5113281487671651
+          },
+          "crop_path": "evidence/F-0006-R-US-008_17.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.740284962101159,
+            "x1": 0.7601942289619772,
+            "y0": 0.48768451998023643,
+            "y1": 0.5178575843103452
+          },
+          "crop_path": "evidence/F-0006-R-US-008_18.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7515218390205212,
+            "x1": 0.77192177485757,
+            "y0": 0.4966524543193499,
+            "y1": 0.5258117727723695
+          },
+          "crop_path": "evidence/F-0006-R-US-008_19.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21512861214176157,
+            "x1": 0.23010665106804107,
+            "y0": 0.5065331606825313,
+            "y1": 0.5197035037419024
+          },
+          "crop_path": "evidence/F-0006-R-US-008_20.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21512851767334104,
+            "x1": 0.23010655659962054,
+            "y0": 0.5065332171240366,
+            "y1": 0.5197035601834078
+          },
+          "crop_path": "evidence/F-0006-R-US-008_21.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5547512514231667,
+            "x1": 0.5775549362205905,
+            "y0": 0.5074935693370911,
+            "y1": 0.536957897684871
+          },
+          "crop_path": "evidence/F-0006-R-US-008_22.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2069113474333119,
+            "x1": 0.22203640283904055,
+            "y0": 0.5350292350065117,
+            "y1": 0.5458071919797975
+          },
+          "crop_path": "evidence/F-0006-R-US-008_23.png",
+          "label": "Evidence for R-US-008"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2069114182846273,
+            "x1": 0.22203647369035595,
+            "y0": 0.5350292350065117,
+            "y1": 0.5458071919797975
+          },
+          "crop_path": "evidence/F-0006-R-US-008_24.png",
+          "label": "Evidence for R-US-008"
+        }
+      ],
+      "expected": {
+        "consistent": true,
+        "fields": [
+          "net_quantity"
+        ]
+      },
+      "explanation": "Conflicting quantities can mislead consumers.",
+      "fix": "Use the same approved net quantity on every panel.",
+      "id": "F-0006-R-US-008",
+      "number": 4,
+      "observed": {
+        "comparisons": [
+          {
+            "consistent": true,
+            "field": "net_quantity",
+            "values": []
+          }
+        ]
+      },
+      "panel": null,
+      "reason_codes": [],
+      "rule_citation": {
+        "clause": "21 CFR 101.7",
+        "doc": "FDA-21CFR101",
+        "quote": "Net quantity declarations must be consistent across panels."
+      },
+      "rule_id": "R-US-008",
+      "severity": "legal_mandatory",
+      "title": "Net quantity is consistent across panels",
+      "verdict": "pass"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.1041372751793294,
+        "x1": 0.13545020295595467,
+        "y0": 0.5487293380348355,
+        "y1": 0.5581949735678786
+      },
+      "category": "mandatory_text",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.13545020295595467,
+            "y0": 0.5487293380348355,
+            "y1": 0.5581949735678786
+          },
+          "crop_path": "evidence/F-0001-R-US-003_1.png",
+          "label": "Evidence for R-US-003"
+        }
+      ],
+      "expected": {
+        "panels": null,
+        "pattern": "INGREDIENTS"
+      },
+      "explanation": "Consumers need a complete ingredient list.",
+      "fix": "Add an INGREDIENTS declaration matching the approved spec.",
+      "id": "F-0001-R-US-003",
+      "number": 5,
+      "observed": {
+        "matches": [
+          "INGREDIENTS:"
+        ]
+      },
+      "panel": null,
+      "reason_codes": [],
+      "rule_citation": {
+        "clause": "21 CFR 101.4",
+        "doc": "FDA-21CFR101",
+        "quote": "Ingredients must be declared on the label."
+      },
+      "rule_id": "R-US-003",
+      "severity": "legal_mandatory",
+      "title": "Ingredient list is present",
+      "verdict": "pass"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.14903238830904172,
+        "x1": 0.1751935280062969,
+        "y0": 0.21126385624845279,
+        "y1": 0.23849248012892144
+      },
+      "category": "copy_fidelity",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.14903238830904172,
+            "x1": 0.1751935280062969,
+            "y0": 0.21126385624845279,
+            "y1": 0.23849248012892144
+          },
+          "crop_path": "evidence/F-0003-R-US-005_1.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.14903238830904172,
+            "x1": 0.23399738020176186,
+            "y0": 0.21126385624845279,
+            "y1": 0.23849248012892144
+          },
+          "crop_path": "evidence/F-0003-R-US-005_2.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6834761884788582,
+            "x1": 0.9617602225222539,
+            "y0": 0.34851749048875974,
+            "y1": 0.5015696947045112
+          },
+          "crop_path": "evidence/F-0003-R-US-005_3.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595702367038532,
+            "x1": 0.9617602225222539,
+            "y0": 0.4503917548442897,
+            "y1": 0.47126862104033207
+          },
+          "crop_path": "evidence/F-0003-R-US-005_4.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8671537836302854,
+            "x1": 0.958286524230961,
+            "y0": 0.5105566498309182,
+            "y1": 0.5307499529560054
+          },
+          "crop_path": "evidence/F-0003-R-US-005_5.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.891556677084644,
+            "y0": 0.5308353489535576,
+            "y1": 0.5412737538308261
+          },
+          "crop_path": "evidence/F-0003-R-US-005_6.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.9036095249863304,
+            "y0": 0.5308353489535576,
+            "y1": 0.5412737538308261
+          },
+          "crop_path": "evidence/F-0003-R-US-005_7.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8634397576771651,
+            "x1": 0.9112796049859676,
+            "y0": 0.5425630471368974,
+            "y1": 0.5508264786065812
+          },
+          "crop_path": "evidence/F-0003-R-US-005_8.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8634397576771651,
+            "x1": 0.8980800049274729,
+            "y0": 0.552839013361849,
+            "y1": 0.5611024448315328
+          },
+          "crop_path": "evidence/F-0003-R-US-005_9.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8788071245815521,
+            "x1": 0.8980800049274729,
+            "y0": 0.552839013361849,
+            "y1": 0.5611024448315328
+          },
+          "crop_path": "evidence/F-0003-R-US-005_10.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.005901040370678023,
+            "x1": 0.1833285107204653,
+            "y0": 0.5640599232689023,
+            "y1": 0.5942581040688794
+          },
+          "crop_path": "evidence/F-0003-R-US-005_11.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.06277207495540146,
+            "x1": 0.06874608074140327,
+            "y0": 0.5776371531401401,
+            "y1": 0.5849564311087968
+          },
+          "crop_path": "evidence/F-0003-R-US-005_12.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.9264586963282392,
+            "y0": 0.582216929764981,
+            "y1": 0.5926553346422495
+          },
+          "crop_path": "evidence/F-0003-R-US-005_13.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.9584717768036194,
+            "y0": 0.582216929764981,
+            "y1": 0.5947280924836961
+          },
+          "crop_path": "evidence/F-0003-R-US-005_14.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8634396632087447,
+            "x1": 0.90989753199362,
+            "y0": 0.6040866584811433,
+            "y1": 0.6123500899508271
+          },
+          "crop_path": "evidence/F-0003-R-US-005_15.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.18739197536112442,
+            "y0": 0.6045908504481851,
+            "y1": 0.6133739952988742
+          },
+          "crop_path": "evidence/F-0003-R-US-005_16.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.18927417598030824,
+            "y0": 0.6115263826221572,
+            "y1": 0.6203095274728463
+          },
+          "crop_path": "evidence/F-0003-R-US-005_17.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8673091841820565,
+            "x1": 0.9296087458107979,
+            "y0": 0.6143629633551269,
+            "y1": 0.6226263948248106
+          },
+          "crop_path": "evidence/F-0003-R-US-005_18.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8673091841820565,
+            "x1": 0.9584723436141426,
+            "y0": 0.6143629633551269,
+            "y1": 0.6280186469187623
+          },
+          "crop_path": "evidence/F-0003-R-US-005_19.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.8861486434145875,
+            "y0": 0.6231898503724406,
+            "y1": 0.6336282552497091
+          },
+          "crop_path": "evidence/F-0003-R-US-005_20.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.8964774426416091,
+            "y0": 0.6231898503724406,
+            "y1": 0.6336282552497091
+          },
+          "crop_path": "evidence/F-0003-R-US-005_21.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.05937272331106524,
+            "x1": 0.07214608776040693,
+            "y0": 0.6277639264052439,
+            "y1": 0.6350832043739006
+          },
+          "crop_path": "evidence/F-0003-R-US-005_22.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.05937272331106524,
+            "x1": 0.0917530733883593,
+            "y0": 0.6277639264052439,
+            "y1": 0.6443837485038768
+          },
+          "crop_path": "evidence/F-0003-R-US-005_23.png",
+          "label": "Evidence for R-US-005"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8626673838709153,
+            "x1": 0.9119607222979859,
+            "y0": 0.7062058789697709,
+            "y1": 0.7124034384616574
+          },
+          "crop_path": "evidence/F-0003-R-US-005_24.png",
+          "label": "Evidence for R-US-005"
+        }
+      ],
+      "expected": {
+        "mode": "numeric",
+        "nutrition_per_100": {},
+        "tol": 0.0,
+        "tol_pct": 5.0
+      },
+      "explanation": "Nutrition declarations must match approved product data.",
+      "fix": "Correct the nutrition values to match the approved specification.",
+      "id": "F-0003-R-US-005",
+      "number": 6,
+      "observed": {
+        "nutrition_per_100": {}
+      },
+      "panel": null,
+      "reason_codes": [
+        "SPEC_MISMATCH"
+      ],
+      "rule_citation": {
+        "clause": "21 CFR 101.9",
+        "doc": "FDA-21CFR101",
+        "quote": "Nutrition Facts values must match approved product data."
+      },
+      "rule_id": "R-US-005",
+      "severity": "numeric_match",
+      "title": "Nutrition panel values match approved specification",
+      "verdict": "fail"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
+      },
+      "category": "barcode",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
+          },
+          "crop_path": "evidence/F-0008-R-US-010_1.png",
+          "label": "Evidence for R-US-010"
+        }
+      ],
+      "expected": {
+        "check_digit_valid": true,
+        "gtin": null,
+        "min_width_mm": 25.0
+      },
+      "explanation": "Invalid or mismatched GTINs disrupt retail scanning.",
+      "fix": "Replace the barcode with the approved GTIN.",
+      "id": "F-0008-R-US-010",
+      "number": 7,
+      "observed": {
+        "barcodes": []
+      },
+      "panel": null,
+      "reason_codes": [
+        "BARCODE_INVALID_OR_MISMATCHED",
+        "INSUFFICIENT_EVIDENCE",
+        "ABSENCE_UNVERIFIED"
+      ],
+      "rule_citation": {
+        "clause": "Barcode quality",
+        "doc": "BRAND-QA-GUIDE",
+        "quote": "The barcode has a valid check digit and matches the approved GTIN."
+      },
+      "rule_id": "R-US-010",
+      "severity": "numeric_match",
+      "title": "Barcode decodes, validates, and matches the spec",
+      "verdict": "needs_review"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.14903238830904172,
+        "x1": 0.1751935280062969,
+        "y0": 0.21126385624845279,
+        "y1": 0.23849248012892144
+      },
+      "category": "numbers",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.14903238830904172,
+            "x1": 0.1751935280062969,
+            "y0": 0.21126385624845279,
+            "y1": 0.23849248012892144
+          },
+          "crop_path": "evidence/F-0004-R-US-006_1.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.14903238830904172,
+            "x1": 0.23399738020176186,
+            "y0": 0.21126385624845279,
+            "y1": 0.23849248012892144
+          },
+          "crop_path": "evidence/F-0004-R-US-006_2.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6834761884788582,
+            "x1": 0.9617602225222539,
+            "y0": 0.34851749048875974,
+            "y1": 0.5015696947045112
+          },
+          "crop_path": "evidence/F-0004-R-US-006_3.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595702367038532,
+            "x1": 0.9617602225222539,
+            "y0": 0.4503917548442897,
+            "y1": 0.47126862104033207
+          },
+          "crop_path": "evidence/F-0004-R-US-006_4.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8671537836302854,
+            "x1": 0.958286524230961,
+            "y0": 0.5105566498309182,
+            "y1": 0.5307499529560054
+          },
+          "crop_path": "evidence/F-0004-R-US-006_5.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.891556677084644,
+            "y0": 0.5308353489535576,
+            "y1": 0.5412737538308261
+          },
+          "crop_path": "evidence/F-0004-R-US-006_6.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.9036095249863304,
+            "y0": 0.5308353489535576,
+            "y1": 0.5412737538308261
+          },
+          "crop_path": "evidence/F-0004-R-US-006_7.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8634397576771651,
+            "x1": 0.9112796049859676,
+            "y0": 0.5425630471368974,
+            "y1": 0.5508264786065812
+          },
+          "crop_path": "evidence/F-0004-R-US-006_8.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8634397576771651,
+            "x1": 0.8980800049274729,
+            "y0": 0.552839013361849,
+            "y1": 0.5611024448315328
+          },
+          "crop_path": "evidence/F-0004-R-US-006_9.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8788071245815521,
+            "x1": 0.8980800049274729,
+            "y0": 0.552839013361849,
+            "y1": 0.5611024448315328
+          },
+          "crop_path": "evidence/F-0004-R-US-006_10.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.005901040370678023,
+            "x1": 0.1833285107204653,
+            "y0": 0.5640599232689023,
+            "y1": 0.5942581040688794
+          },
+          "crop_path": "evidence/F-0004-R-US-006_11.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.06277207495540146,
+            "x1": 0.06874608074140327,
+            "y0": 0.5776371531401401,
+            "y1": 0.5849564311087968
+          },
+          "crop_path": "evidence/F-0004-R-US-006_12.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.9264586963282392,
+            "y0": 0.582216929764981,
+            "y1": 0.5926553346422495
+          },
+          "crop_path": "evidence/F-0004-R-US-006_13.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.9584717768036194,
+            "y0": 0.582216929764981,
+            "y1": 0.5947280924836961
+          },
+          "crop_path": "evidence/F-0004-R-US-006_14.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8634396632087447,
+            "x1": 0.90989753199362,
+            "y0": 0.6040866584811433,
+            "y1": 0.6123500899508271
+          },
+          "crop_path": "evidence/F-0004-R-US-006_15.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.18739197536112442,
+            "y0": 0.6045908504481851,
+            "y1": 0.6133739952988742
+          },
+          "crop_path": "evidence/F-0004-R-US-006_16.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1041372751793294,
+            "x1": 0.18927417598030824,
+            "y0": 0.6115263826221572,
+            "y1": 0.6203095274728463
+          },
+          "crop_path": "evidence/F-0004-R-US-006_17.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8673091841820565,
+            "x1": 0.9296087458107979,
+            "y0": 0.6143629633551269,
+            "y1": 0.6226263948248106
+          },
+          "crop_path": "evidence/F-0004-R-US-006_18.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8673091841820565,
+            "x1": 0.9584723436141426,
+            "y0": 0.6143629633551269,
+            "y1": 0.6280186469187623
+          },
+          "crop_path": "evidence/F-0004-R-US-006_19.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.8861486434145875,
+            "y0": 0.6231898503724406,
+            "y1": 0.6336282552497091
+          },
+          "crop_path": "evidence/F-0004-R-US-006_20.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8595703311722738,
+            "x1": 0.8964774426416091,
+            "y0": 0.6231898503724406,
+            "y1": 0.6336282552497091
+          },
+          "crop_path": "evidence/F-0004-R-US-006_21.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.05937272331106524,
+            "x1": 0.07214608776040693,
+            "y0": 0.6277639264052439,
+            "y1": 0.6350832043739006
+          },
+          "crop_path": "evidence/F-0004-R-US-006_22.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.05937272331106524,
+            "x1": 0.0917530733883593,
+            "y0": 0.6277639264052439,
+            "y1": 0.6443837485038768
+          },
+          "crop_path": "evidence/F-0004-R-US-006_23.png",
+          "label": "Evidence for R-US-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.8626673838709153,
+            "x1": 0.9119607222979859,
+            "y0": 0.7062058789697709,
+            "y1": 0.7124034384616574
+          },
+          "crop_path": "evidence/F-0004-R-US-006_24.png",
+          "label": "Evidence for R-US-006"
+        }
+      ],
+      "expected": {
+        "energy_formula": "4*protein + 4*carbohydrate + 9*fat",
+        "tol_pct": 10.0
+      },
+      "explanation": "Inconsistent calorie arithmetic can mislead consumers.",
+      "fix": "Recalculate calories from protein, carbohydrate, and fat.",
+      "id": "F-0004-R-US-006",
+      "number": 8,
+      "observed": {
+        "checks": [],
+        "missing": [
+          "energy",
+          "protein",
+          "carbohydrate",
+          "total_fat"
+        ]
+      },
+      "panel": null,
+      "reason_codes": [
+        "INCOMPLETE_NUMERIC_DATA"
+      ],
+      "rule_citation": {
+        "clause": "21 CFR 101.9(c)(1)",
+        "doc": "FDA-21CFR101",
+        "quote": "Declared calories are consistent with declared macronutrients."
+      },
+      "rule_id": "R-US-006",
+      "severity": "numeric_match",
+      "title": "Nutrition arithmetic is internally consistent",
+      "verdict": "needs_review"
+    },
+    {
+      "bbox": {
+        "page": 1,
+        "x0": 0.6518163726620483,
+        "x1": 0.6890117072824193,
+        "y0": 0.3472819859372603,
+        "y1": 0.46036257007071785
+      },
+      "category": "claims",
+      "confidence": 1.0,
+      "evidence": [
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6518163726620483,
+            "x1": 0.6890117072824193,
+            "y0": 0.3472819859372603,
+            "y1": 0.46036257007071785
+          },
+          "crop_path": "evidence/F-0007-R-US-009_1.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6834761884788582,
+            "x1": 0.7420527496545289,
+            "y0": 0.34851749048875974,
+            "y1": 0.46824259439474897
+          },
+          "crop_path": "evidence/F-0007-R-US-009_2.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.602712348949719,
+            "x1": 0.6586381262453299,
+            "y0": 0.3487878452992523,
+            "y1": 0.46791269379614164
+          },
+          "crop_path": "evidence/F-0007-R-US-009_3.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5595574740202397,
+            "x1": 0.6249885220869057,
+            "y0": 0.36163503251990214,
+            "y1": 0.4810929423396968
+          },
+          "crop_path": "evidence/F-0007-R-US-009_4.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7197365219070377,
+            "x1": 0.7815121616755222,
+            "y0": 0.3622432744020051,
+            "y1": 0.4801049902305398
+          },
+          "crop_path": "evidence/F-0007-R-US-009_5.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.29872714194862654,
+            "x1": 0.3227377316696311,
+            "y0": 0.3701995511997263,
+            "y1": 0.43786727193031866
+          },
+          "crop_path": "evidence/F-0007-R-US-009_6.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2740767412324804,
+            "x1": 0.30130407514093743,
+            "y0": 0.37117426777588525,
+            "y1": 0.44127346033499837
+          },
+          "crop_path": "evidence/F-0007-R-US-009_7.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.24343933351395694,
+            "x1": 0.28625414574663494,
+            "y0": 0.37657247444864833,
+            "y1": 0.45020998497640013
+          },
+          "crop_path": "evidence/F-0007-R-US-009_8.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7442201858609493,
+            "x1": 0.8262768257250357,
+            "y0": 0.38104616926423646,
+            "y1": 0.5015696947045112
+          },
+          "crop_path": "evidence/F-0007-R-US-009_9.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21790652689874912,
+            "x1": 0.26562701335821254,
+            "y0": 0.3910283856747396,
+            "y1": 0.46190432623009464
+          },
+          "crop_path": "evidence/F-0007-R-US-009_10.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.1949258082812529,
+            "x1": 0.24980277355503938,
+            "y0": 0.40864101385198714,
+            "y1": 0.47794610265197185
+          },
+          "crop_path": "evidence/F-0007-R-US-009_11.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.17738702568823078,
+            "x1": 0.23425277557666357,
+            "y0": 0.4335502022919992,
+            "y1": 0.49450479860034097
+          },
+          "crop_path": "evidence/F-0007-R-US-009_12.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.3085040094287041,
+            "x1": 0.3134800626287841,
+            "y0": 0.44001481476631693,
+            "y1": 0.45694390809336194
+          },
+          "crop_path": "evidence/F-0007-R-US-009_13.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30850374964054766,
+            "x1": 0.3134798028406276,
+            "y0": 0.4400149840908329,
+            "y1": 0.4569440774178779
+          },
+          "crop_path": "evidence/F-0007-R-US-009_14.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30025011459019413,
+            "x1": 0.30647171029785136,
+            "y0": 0.440129447463626,
+            "y1": 0.4574275271317138
+          },
+          "crop_path": "evidence/F-0007-R-US-009_15.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.30024985480203764,
+            "x1": 0.30647145050969493,
+            "y0": 0.4401296450088946,
+            "y1": 0.45742772467698245
+          },
+          "crop_path": "evidence/F-0007-R-US-009_16.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.3154434706639656,
+            "x1": 0.3214723744108477,
+            "y0": 0.44021204960666477,
+            "y1": 0.4575273721546285
+          },
+          "crop_path": "evidence/F-0007-R-US-009_17.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.315443187258704,
+            "x1": 0.3214720910055861,
+            "y0": 0.4402122471519334,
+            "y1": 0.4575275696998971
+          },
+          "crop_path": "evidence/F-0007-R-US-009_18.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2913963452813213,
+            "x1": 0.299258267025949,
+            "y0": 0.44098970066699184,
+            "y1": 0.4587404694285151
+          },
+          "crop_path": "evidence/F-0007-R-US-009_19.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.29139610911027,
+            "x1": 0.29925803085489766,
+            "y0": 0.4409898699915078,
+            "y1": 0.45874063875303106
+          },
+          "crop_path": "evidence/F-0007-R-US-009_20.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.28247474764650826,
+            "x1": 0.29158858851709896,
+            "y0": 0.44279701410890887,
+            "y1": 0.4608898466134363
+          },
+          "crop_path": "evidence/F-0007-R-US-009_21.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.28247451147545694,
+            "x1": 0.29158835234604763,
+            "y0": 0.44279718343342483,
+            "y1": 0.46089001593795226
+          },
+          "crop_path": "evidence/F-0007-R-US-009_22.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2730594344289025,
+            "x1": 0.2839005595175611,
+            "y0": 0.44557557297440753,
+            "y1": 0.4641170590047398
+          },
+          "crop_path": "evidence/F-0007-R-US-009_23.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.27305924549206145,
+            "x1": 0.28390037058072004,
+            "y0": 0.4455757422989235,
+            "y1": 0.46411722832925584
+          },
+          "crop_path": "evidence/F-0007-R-US-009_24.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.26390702682563055,
+            "x1": 0.2757670410639109,
+            "y0": 0.4496398693311422,
+            "y1": 0.4682836838106234
+          },
+          "crop_path": "evidence/F-0007-R-US-009_25.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.26390686150589465,
+            "x1": 0.27576687574417497,
+            "y0": 0.44964003865565816,
+            "y1": 0.46828385313513937
+          },
+          "crop_path": "evidence/F-0007-R-US-009_26.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.24472596978446462,
+            "x1": 0.25793381221265066,
+            "y0": 0.4632530242205174,
+            "y1": 0.48097909982346226
+          },
+          "crop_path": "evidence/F-0007-R-US-009_27.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.24472582808183382,
+            "x1": 0.25793367051001986,
+            "y0": 0.46325319354503336,
+            "y1": 0.48097926914797823
+          },
+          "crop_path": "evidence/F-0007-R-US-009_28.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6682125479002127,
+            "x1": 0.6784759277460175,
+            "y0": 0.46367108645043775,
+            "y1": 0.4920508912734547
+          },
+          "crop_path": "evidence/F-0007-R-US-009_29.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6546436707858677,
+            "x1": 0.6648435678530766,
+            "y0": 0.46383157787082097,
+            "y1": 0.49258612606842356
+          },
+          "crop_path": "evidence/F-0007-R-US-009_30.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6467203209507907,
+            "x1": 0.6525958788340481,
+            "y0": 0.4651416698716035,
+            "y1": 0.49352548204149826
+          },
+          "crop_path": "evidence/F-0007-R-US-009_31.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6261237963306199,
+            "x1": 0.6463194442082734,
+            "y0": 0.4663079771375781,
+            "y1": 0.49771829570585124
+          },
+          "crop_path": "evidence/F-0007-R-US-009_32.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.700813080248656,
+            "x1": 0.7170613179402711,
+            "y0": 0.46811802799250324,
+            "y1": 0.49858230226932104
+          },
+          "crop_path": "evidence/F-0007-R-US-009_33.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23836257697759247,
+            "x1": 0.2516834508709422,
+            "y0": 0.4698925489198281,
+            "y1": 0.48668443294743524
+          },
+          "crop_path": "evidence/F-0007-R-US-009_34.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23836243527496168,
+            "x1": 0.2516833091683114,
+            "y0": 0.4698926618028388,
+            "y1": 0.4866845458304459
+          },
+          "crop_path": "evidence/F-0007-R-US-009_35.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7148174567816423,
+            "x1": 0.7329313513102959,
+            "y0": 0.4731435514056249,
+            "y1": 0.5040539675612608
+          },
+          "crop_path": "evidence/F-0007-R-US-009_36.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.6041899295152221,
+            "x1": 0.6216551566343094,
+            "y0": 0.4748159696498222,
+            "y1": 0.5053182572804744
+          },
+          "crop_path": "evidence/F-0007-R-US-009_37.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23496256405431254,
+            "x1": 0.24625645266546428,
+            "y0": 0.47656599496383734,
+            "y1": 0.48999427570253024
+          },
+          "crop_path": "evidence/F-0007-R-US-009_38.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.23496242235168174,
+            "x1": 0.24625631096283349,
+            "y0": 0.476566107846848,
+            "y1": 0.4899943885855409
+          },
+          "crop_path": "evidence/F-0007-R-US-009_39.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7282912041965139,
+            "x1": 0.7469957152903185,
+            "y0": 0.47990371982256147,
+            "y1": 0.5104184245843845
+          },
+          "crop_path": "evidence/F-0007-R-US-009_40.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.22665468051346987,
+            "x1": 0.24353389640290707,
+            "y0": 0.4807492700137909,
+            "y1": 0.5002283623305329
+          },
+          "crop_path": "evidence/F-0007-R-US-009_41.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2266545624279442,
+            "x1": 0.2435337783173814,
+            "y0": 0.4807493828968016,
+            "y1": 0.5002284752135436
+          },
+          "crop_path": "evidence/F-0007-R-US-009_42.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.591414681601746,
+            "x1": 0.6093255162604714,
+            "y0": 0.48142030307056466,
+            "y1": 0.5113281487671651
+          },
+          "crop_path": "evidence/F-0007-R-US-009_43.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.740284962101159,
+            "x1": 0.7601942289619772,
+            "y0": 0.48768451998023643,
+            "y1": 0.5178575843103452
+          },
+          "crop_path": "evidence/F-0007-R-US-009_44.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7515218390205212,
+            "x1": 0.77192177485757,
+            "y0": 0.4966524543193499,
+            "y1": 0.5258117727723695
+          },
+          "crop_path": "evidence/F-0007-R-US-009_45.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21901712126759995,
+            "x1": 0.23416572292714558,
+            "y0": 0.4971590732711205,
+            "y1": 0.5120189363508015
+          },
+          "crop_path": "evidence/F-0007-R-US-009_46.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2190170031820743,
+            "x1": 0.2341656048416199,
+            "y0": 0.4971591297126258,
+            "y1": 0.5120189927923069
+          },
+          "crop_path": "evidence/F-0007-R-US-009_47.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5660412668290767,
+            "x1": 0.5873151300244447,
+            "y0": 0.49790466555642465,
+            "y1": 0.5275294571038351
+          },
+          "crop_path": "evidence/F-0007-R-US-009_48.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7614634594260024,
+            "x1": 0.7825049303068674,
+            "y0": 0.5061662908979381,
+            "y1": 0.5342765310915369
+          },
+          "crop_path": "evidence/F-0007-R-US-009_49.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21512861214176157,
+            "x1": 0.23010665106804107,
+            "y0": 0.5065331606825313,
+            "y1": 0.5197035037419024
+          },
+          "crop_path": "evidence/F-0007-R-US-009_50.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.21512851767334104,
+            "x1": 0.23010655659962054,
+            "y0": 0.5065332171240366,
+            "y1": 0.5197035601834078
+          },
+          "crop_path": "evidence/F-0007-R-US-009_51.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5547512514231667,
+            "x1": 0.5775549362205905,
+            "y0": 0.5074935693370911,
+            "y1": 0.536957897684871
+          },
+          "crop_path": "evidence/F-0007-R-US-009_52.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.7704525547472838,
+            "x1": 0.7924471175228718,
+            "y0": 0.5162850675305679,
+            "y1": 0.5435659562449647
+          },
+          "crop_path": "evidence/F-0007-R-US-009_53.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.5457302730099566,
+            "x1": 0.5685144028443307,
+            "y0": 0.5178520530428237,
+            "y1": 0.5456838672906689
+          },
+          "crop_path": "evidence/F-0007-R-US-009_54.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.20889657767363579,
+            "x1": 0.2240930748223899,
+            "y0": 0.5255511259007923,
+            "y1": 0.5370592666284294
+          },
+          "crop_path": "evidence/F-0007-R-US-009_55.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.20889667214205632,
+            "x1": 0.22409316929081044,
+            "y0": 0.5255511259007923,
+            "y1": 0.5370592666284294
+          },
+          "crop_path": "evidence/F-0007-R-US-009_56.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2069113474333119,
+            "x1": 0.22203640283904055,
+            "y0": 0.5350292350065117,
+            "y1": 0.5458071919797975
+          },
+          "crop_path": "evidence/F-0007-R-US-009_57.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2069114182846273,
+            "x1": 0.22203647369035595,
+            "y0": 0.5350292350065117,
+            "y1": 0.5458071919797975
+          },
+          "crop_path": "evidence/F-0007-R-US-009_58.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.20577536467644378,
+            "x1": 0.22055057990384627,
+            "y0": 0.5444901858946131,
+            "y1": 0.5533450678985665
+          },
+          "crop_path": "evidence/F-0007-R-US-009_59.png",
+          "label": "Evidence for R-US-009"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.2057754591448643,
+            "x1": 0.2205506743722668,
+            "y0": 0.5444901858946131,
+            "y1": 0.5533450678985665
+          },
+          "crop_path": "evidence/F-0007-R-US-009_60.png",
+          "label": "Evidence for R-US-009"
+        }
+      ],
+      "expected": {
+        "criterion": "Does any text imply a health, medical, or certification claim not in spec.allowed_claims?"
+      },
+      "explanation": "Subjective or unapproved claims require regulatory sign-off.",
+      "fix": "Have the regulatory team review the claim.",
+      "id": "F-0007-R-US-009",
+      "number": 9,
+      "observed": {
+        "confidence": 0.95,
+        "reasoning": "No unsupported health or medical claim was identified.",
+        "text_ids": [],
+        "verdict": "ok"
+      },
+      "panel": null,
+      "reason_codes": [
+        "SUBJECTIVE_RULE"
+      ],
+      "rule_citation": {
+        "clause": "Claims review",
+        "doc": "BRAND-QA-GUIDE",
+        "quote": "Unsubstantiated or subjective claims are referred for human review."
+      },
+      "rule_id": "R-US-009",
+      "severity": "advisory",
+      "title": "Unsubstantiated claims need human review",
+      "verdict": "needs_review"
+    }
+  ],
+  "human_decisions": [],
+  "market": "US",
+  "product": "Granola Berry Crunch",
+  "readiness": "NOT_READY",
+  "rulebook": "us_fda_comprehensive",
+  "rulebook_version": "0.1",
+  "rules_coverage": [
+    {
+      "category": "mandatory_text",
+      "finding_id": "F-0001-R-US-003",
+      "rule_id": "R-US-003",
+      "skipped_reason": null,
+      "title": "Ingredient list is present",
+      "verdict": "pass"
+    },
+    {
+      "category": "copy_fidelity",
+      "finding_id": "F-0002-R-US-004",
+      "rule_id": "R-US-004",
+      "skipped_reason": null,
+      "title": "Allergens declared and consistent with spec",
+      "verdict": "pass"
+    },
+    {
+      "category": "copy_fidelity",
+      "finding_id": "F-0003-R-US-005",
+      "rule_id": "R-US-005",
+      "skipped_reason": null,
+      "title": "Nutrition panel values match approved specification",
+      "verdict": "fail"
+    },
+    {
+      "category": "numbers",
+      "finding_id": "F-0004-R-US-006",
+      "rule_id": "R-US-006",
+      "skipped_reason": null,
+      "title": "Nutrition arithmetic is internally consistent",
+      "verdict": "needs_review"
+    },
+    {
+      "category": "claims",
+      "finding_id": "F-0005-R-US-007",
+      "rule_id": "R-US-007",
+      "skipped_reason": null,
+      "title": "Sugar-free / no-added-sugar claims meet sugar threshold",
+      "verdict": "pass"
+    },
+    {
+      "category": "copy_fidelity",
+      "finding_id": "F-0006-R-US-008",
+      "rule_id": "R-US-008",
+      "skipped_reason": null,
+      "title": "Net quantity is consistent across panels",
+      "verdict": "pass"
+    },
+    {
+      "category": "claims",
+      "finding_id": "F-0007-R-US-009",
+      "rule_id": "R-US-009",
+      "skipped_reason": null,
+      "title": "Unsubstantiated claims need human review",
+      "verdict": "needs_review"
+    },
+    {
+      "category": "barcode",
+      "finding_id": "F-0008-R-US-010",
+      "rule_id": "R-US-010",
+      "skipped_reason": null,
+      "title": "Barcode decodes, validates, and matches the spec",
+      "verdict": "needs_review"
+    },
+    {
+      "category": "typography",
+      "finding_id": "F-0009-R-US-011",
+      "rule_id": "R-US-011",
+      "skipped_reason": null,
+      "title": "Minimum height of mandatory text by PDP area",
+      "verdict": "needs_review"
+    }
+  ],
+  "sku": "SAMPLE-DF-GRAN-BERRY-US",
+  "timestamp": "2026-12-03T06:29:05.573796+00:00"
+}

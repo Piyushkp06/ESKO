@@ -22,6 +22,7 @@ from packguard.ingest.pdf_loader import load_pdf
 from packguard.llm.factory import create_provider
 from packguard.llm.provider import ProviderError
 from packguard.models import ArtworkModel, CheckSpec, ProductSpec, Rule
+from packguard.specs import load_product_spec
 from packguard.report.html_report import write_report
 from packguard.rules.loader import load_rulebook
 
@@ -159,8 +160,7 @@ def run_command(args: argparse.Namespace) -> Path:
         )
     artwork = _assign_panels(artwork)
 
-    raw_spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
-    spec = ProductSpec.model_validate(raw_spec)
+    spec = load_product_spec(spec_path)
     rulebook = load_rulebook(rulebook_path)
     provider = create_provider(
         mode,

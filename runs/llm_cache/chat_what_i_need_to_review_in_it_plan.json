@@ -1,0 +1,30 @@
+{
+  "tool_calls": [
+    {
+      "name": "get_finding",
+      "arguments": {
+        "finding_id": "F-0001-R-US-001"
+      }
+    },
+    {
+      "name": "get_finding",
+      "arguments": {
+        "finding_id": "F-0002-R-US-002"
+      }
+    },
+    {
+      "name": "get_rule",
+      "arguments": {
+        "rule_id": "R-US-001"
+      }
+    },
+    {
+      "name": "get_rule",
+      "arguments": {
+        "rule_id": "R-US-002"
+      }
+    }
+  ],
+  "refusal": false,
+  "missing_document": null
+}

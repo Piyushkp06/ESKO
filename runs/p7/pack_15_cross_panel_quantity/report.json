@@ -97,10 +97,10 @@
     {
       "bbox": {
         "page": 1,
-        "x0": 0.07,
-        "x1": 0.34,
-        "y0": 0.73,
-        "y1": 0.77
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
       },
       "category": "claims",
       "confidence": 1.0,
@@ -108,10 +108,10 @@
         {
           "bbox": {
             "page": 1,
-            "x0": 0.07,
-            "x1": 0.34,
-            "y0": 0.73,
-            "y1": 0.77
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
           },
           "crop_path": "evidence/F-0008-R-IN-008_1.png",
           "label": "Evidence for R-IN-008"
@@ -136,7 +136,7 @@
       "observed": {
         "claims": []
       },
-      "panel": "front_pdp",
+      "panel": null,
       "reason_codes": [],
       "rule_citation": {
         "clause": "Sugar-free claim (illustrative)",
@@ -261,7 +261,7 @@
         "panels": null
       },
       "explanation": "The licence identifier must be visible with the FSSAI logo.",
-      "fix": "Print the 14-digit licence {spec.fssai_license} below the logo.",
+      "fix": "Print the 14-digit licence 12345678901234 below the logo.",
       "id": "F-0001-R-IN-001",
       "number": 4,
       "observed": {
@@ -498,7 +498,7 @@
         "min_mm": 1.5
       },
       "explanation": "Small mandatory text can be difficult to read.",
-      "fix": "Increase the x-height to at least {expected.min_mm} mm.",
+      "fix": "Increase the x-height to at least 1.5 mm.",
       "id": "F-0003-R-IN-003",
       "number": 6,
       "observed": {
@@ -732,10 +732,10 @@
     {
       "bbox": {
         "page": 1,
-        "x0": 0.07,
-        "x1": 0.34,
-        "y0": 0.73,
-        "y1": 0.77
+        "x0": 0.55,
+        "x1": 0.82,
+        "y0": 0.4,
+        "y1": 0.43
       },
       "category": "copy_fidelity",
       "confidence": 0.98,
@@ -743,12 +743,67 @@
         {
           "bbox": {
             "page": 1,
-            "x0": 0.07,
-            "x1": 0.34,
-            "y0": 0.73,
-            "y1": 0.77
+            "x0": 0.55,
+            "x1": 0.82,
+            "y0": 0.4,
+            "y1": 0.43
           },
           "crop_path": "evidence/F-0006-R-IN-006_1.png",
+          "label": "Evidence for R-IN-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.45,
+            "y1": 0.48
+          },
+          "crop_path": "evidence/F-0006-R-IN-006_2.png",
+          "label": "Evidence for R-IN-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.49,
+            "y1": 0.52
+          },
+          "crop_path": "evidence/F-0006-R-IN-006_3.png",
+          "label": "Evidence for R-IN-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.53,
+            "y1": 0.5599999999999999
+          },
+          "crop_path": "evidence/F-0006-R-IN-006_4.png",
+          "label": "Evidence for R-IN-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.5700000000000001,
+            "y1": 0.6
+          },
+          "crop_path": "evidence/F-0006-R-IN-006_5.png",
+          "label": "Evidence for R-IN-006"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.61,
+            "y1": 0.64
+          },
+          "crop_path": "evidence/F-0006-R-IN-006_6.png",
           "label": "Evidence for R-IN-006"
         }
       ],
@@ -777,7 +832,7 @@
           "total_fat": 1.5
         }
       },
-      "panel": "front_pdp",
+      "panel": "back",
       "reason_codes": [],
       "rule_citation": {
         "clause": "Nutrition values (illustrative)",
@@ -792,10 +847,10 @@
     {
       "bbox": {
         "page": 1,
-        "x0": 0.07,
-        "x1": 0.34,
-        "y0": 0.73,
-        "y1": 0.77
+        "x0": 0.55,
+        "x1": 0.82,
+        "y0": 0.4,
+        "y1": 0.43
       },
       "category": "numbers",
       "confidence": 0.98,
@@ -803,12 +858,67 @@
         {
           "bbox": {
             "page": 1,
-            "x0": 0.07,
-            "x1": 0.34,
-            "y0": 0.73,
-            "y1": 0.77
+            "x0": 0.55,
+            "x1": 0.82,
+            "y0": 0.4,
+            "y1": 0.43
           },
           "crop_path": "evidence/F-0007-R-IN-007_1.png",
+          "label": "Evidence for R-IN-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.45,
+            "y1": 0.48
+          },
+          "crop_path": "evidence/F-0007-R-IN-007_2.png",
+          "label": "Evidence for R-IN-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.49,
+            "y1": 0.52
+          },
+          "crop_path": "evidence/F-0007-R-IN-007_3.png",
+          "label": "Evidence for R-IN-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.53,
+            "y1": 0.5599999999999999
+          },
+          "crop_path": "evidence/F-0007-R-IN-007_4.png",
+          "label": "Evidence for R-IN-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.5700000000000001,
+            "y1": 0.6
+          },
+          "crop_path": "evidence/F-0007-R-IN-007_5.png",
+          "label": "Evidence for R-IN-007"
+        },
+        {
+          "bbox": {
+            "page": 1,
+            "x0": 0.55,
+            "x1": 0.76,
+            "y0": 0.61,
+            "y1": 0.64
+          },
+          "crop_path": "evidence/F-0007-R-IN-007_6.png",
           "label": "Evidence for R-IN-007"
         }
       ],
@@ -840,7 +950,7 @@
         ],
         "missing": []
       },
-      "panel": "front_pdp",
+      "panel": "back",
       "reason_codes": [],
       "rule_citation": {
         "clause": "Energy calculation (illustrative)",
@@ -855,10 +965,10 @@
     {
       "bbox": {
         "page": 1,
-        "x0": 0.07,
-        "x1": 0.34,
-        "y0": 0.73,
-        "y1": 0.77
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
       },
       "category": "brand",
       "confidence": 0.98,
@@ -866,10 +976,10 @@
         {
           "bbox": {
             "page": 1,
-            "x0": 0.07,
-            "x1": 0.34,
-            "y0": 0.73,
-            "y1": 0.77
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
           },
           "crop_path": "evidence/F-0011-R-BR-002_1.png",
           "label": "Evidence for R-BR-002"
@@ -914,7 +1024,7 @@
           }
         ]
       },
-      "panel": "front_pdp",
+      "panel": null,
       "reason_codes": [],
       "rule_citation": {
         "clause": "Primary brand colour",
@@ -929,10 +1039,10 @@
     {
       "bbox": {
         "page": 1,
-        "x0": 0.07,
-        "x1": 0.34,
-        "y0": 0.73,
-        "y1": 0.77
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
       },
       "category": "claims",
       "confidence": 1.0,
@@ -940,10 +1050,10 @@
         {
           "bbox": {
             "page": 1,
-            "x0": 0.07,
-            "x1": 0.34,
-            "y0": 0.73,
-            "y1": 0.77
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
           },
           "crop_path": "evidence/F-0013-R-COMP-001_1.png",
           "label": "Evidence for R-COMP-001"
@@ -963,7 +1073,7 @@
       "observed": {
         "occurrences": []
       },
-      "panel": "front_pdp",
+      "panel": null,
       "reason_codes": [],
       "rule_citation": {
         "clause": "Prohibited copy",
@@ -978,10 +1088,10 @@
     {
       "bbox": {
         "page": 1,
-        "x0": 0.07,
-        "x1": 0.34,
-        "y0": 0.73,
-        "y1": 0.77
+        "x0": 0.0,
+        "x1": 1.0,
+        "y0": 0.0,
+        "y1": 1.0
       },
       "category": "claims",
       "confidence": 1.0,
@@ -989,10 +1099,10 @@
         {
           "bbox": {
             "page": 1,
-            "x0": 0.07,
-            "x1": 0.34,
-            "y0": 0.73,
-            "y1": 0.77
+            "x0": 0.0,
+            "x1": 1.0,
+            "y0": 0.0,
+            "y1": 1.0
           },
           "crop_path": "evidence/F-0010-R-BR-001_1.png",
           "label": "Evidence for R-BR-001"
@@ -1011,7 +1121,7 @@
         "text_ids": [],
         "verdict": "ok"
       },
-      "panel": "front_pdp",
+      "panel": null,
       "reason_codes": [
         "SUBJECTIVE_RULE"
       ],
@@ -1258,5 +1368,5 @@
     }
   ],
   "sku": "SKU-402",
-  "timestamp": "2026-12-02T14:07:31.287727+00:00"
+  "timestamp": "2026-12-03T05:38:59.712255+00:00"
 }
