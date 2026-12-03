@@ -10,7 +10,6 @@ import pytest
 import yaml
 from streamlit.testing.v1 import AppTest
 
-from packguard.llm.groq_adapter import groq_is_configured
 from packguard.models import ProductSpec
 from packguard.rules.loader import load_rulebook, merge_rulebooks
 from packguard.ui import service
@@ -97,31 +96,28 @@ def test_streamlit_ui_smoke() -> None:
     assert not app.exception
     assert app.title[0].value == "PackGuard artwork review"
     assert app.sidebar.button[0].label == "Run"
-    product_spec = next(
-        item
-        for item in app.sidebar.selectbox
-        if item.label == "Product facts to compare against"
-    )
-    assert product_spec.value == "Choose a product spec..."
+    assert app.sidebar.button[0].disabled is True
     regulation = next(
         item for item in app.sidebar.selectbox if item.label == "Regulation"
     )
     assert regulation.options == list(_REGULATIONS)
-    llm_mode = next(
-        item for item in app.sidebar.selectbox if item.label == "LLM mode"
+    assert regulation.options == ["INDIA Regulation", "US Regulation"]
+    assert not any(
+        item.label in {"Product facts to compare against", "LLM mode", "Optional supplemental rules"}
+        for item in app.sidebar.selectbox
     )
-    assert llm_mode.value == ("live" if groq_is_configured() else "cache")
 
 
 def test_regulation_choices_load_the_matching_market_rulebook() -> None:
     expected_rule_ids = {
-        "United States — FDA Food Labeling Guide": "R-US-001",
-        "India — FSSAI Packaging and Labelling Regulations": "R-IN-001",
+        "US Regulation": {"R-US-001", "R-US-011"},
+        "INDIA Regulation": {"R-IN-001", "R-IN-010", "R-BR-003"},
     }
-    for selection, expected_rule_id in expected_rule_ids.items():
+    for selection, expected_ids in expected_rule_ids.items():
         rulebook, content, filename, market = _read_regulation(selection)
         assert content
-        assert expected_rule_id in {rule.id for rule in rulebook.rules}
+        rule_ids = {rule.id for rule in rulebook.rules}
+        assert expected_ids.issubset(rule_ids)
         assert market == _REGULATIONS[selection][1]
         assert filename == _REGULATIONS[selection][0]
 

@@ -165,7 +165,7 @@ def run_analysis(
     provider = _provider(llm_mode, Path(cache_dir))
 
     if progress:
-        progress(0.05, "Extracting artwork")
+        progress(0.05, "Loading & rendering artwork")
     artwork = _load_artwork(
         source_path,
         output / "pages",
@@ -174,6 +174,8 @@ def run_analysis(
         height_mm=height_mm,
         dpi=dpi,
     )
+    if progress:
+        progress(0.22, "Detecting symbols & visual elements")
     artwork = detect_symbols(
         artwork,
         provider,
@@ -182,10 +184,12 @@ def run_analysis(
         / "assets"
         / "reference_symbols",
     )
+    if progress:
+        progress(0.36, "Extracting text, panels & nutrition")
     artwork = extract_fields(artwork)
 
     if progress:
-        progress(0.48, "Comparing artwork with the selected rules")
+        progress(0.50, f"Evaluating {len(rulebook.rules)} compliance rules")
     raw_results = run_checks(rulebook, artwork, spec, provider=provider)
     if any(
         "VISUAL_EXTRACTION_UNAVAILABLE" in page.reason_codes
@@ -217,6 +221,8 @@ def run_analysis(
         for result in raw_results
     ]
     decisions = load_human_decisions(output)
+    if progress:
+        progress(0.88, "Generating evidence crops & report")
     report = write_report(
         artwork,
         spec,

@@ -47,24 +47,14 @@ _VERDICT_META = {
 }
 
 _REGULATIONS = {
-    "United States — FDA Food Labeling Guide": ("us_fda_demo.yaml", "US"),
-    "India — FSSAI Packaging and Labelling Regulations": (
-        "in_fssai_demo.yaml",
-        "IN",
-    ),
+    "INDIA Regulation": ("in_fssai_comprehensive.yaml", "IN"),
+    "US Regulation": ("us_fda_comprehensive.yaml", "US"),
 }
 
 
-def _read_spec(
-    uploaded: Any,
-    selected_path: Path,
-) -> tuple[ProductSpec, bytes, str]:
-    if uploaded is not None:
-        content = uploaded.getvalue()
-        name = Path(uploaded.name).name
-    else:
-        content = selected_path.read_bytes()
-        name = selected_path.name
+def _read_spec(uploaded: Any) -> tuple[ProductSpec, bytes, str]:
+    content = uploaded.getvalue()
+    name = Path(uploaded.name).name
     return load_product_spec_bytes(content, name), content, name
 
 
@@ -831,33 +821,14 @@ def _sidebar() -> AnalysisState | None:
         key="artwork-upload",
     )
 
-    specs_dir = ROOT / "data" / "specs"
-    spec_paths = sorted(
-        [
-            *specs_dir.glob("*.yaml"),
-            *specs_dir.glob("*.yml"),
-            *specs_dir.glob("*.xlsx"),
-        ],
-        key=lambda path: path.name,
-    )
-    if not spec_paths:
-        raise FileNotFoundError(f"No product specs found in {specs_dir}")
-    spec_names = ["Choose a product spec..."] + [
-        path.name for path in spec_paths
-    ]
-    selected_spec_name = st.sidebar.selectbox(
-        "Product facts to compare against",
-        spec_names,
+    spec_upload = st.sidebar.file_uploader(
+        "Upload product spec (YAML or XLSX)",
+        type=["yaml", "yml", "xlsx"],
         help=(
-            "Choose a verified spec for this exact product, or upload one below. "
+            "Upload a verified product spec for this exact product. "
             "The spec supplies expected ingredients, quantity, nutrition, and "
             "claims; it is not inferred from the artwork."
         ),
-        key="spec-selection",
-    )
-    spec_upload = st.sidebar.file_uploader(
-        "Or upload a product spec (YAML or XLSX)",
-        type=["yaml", "yml", "xlsx"],
         key="spec-upload",
     )
 
@@ -865,26 +836,6 @@ def _sidebar() -> AnalysisState | None:
         "Regulation",
         list(_REGULATIONS),
         key="regulation-selection",
-    )
-    compiled_dir = ROOT / "runs" / "compiled"
-    supplemental_options = [
-        "None",
-        "Company brand demo",
-        *[
-            f"Compiled: {path.name}"
-            for path in sorted(compiled_dir.glob("*.yaml"))
-        ],
-    ]
-    selected_supplemental = st.sidebar.selectbox(
-        "Optional supplemental rules",
-        supplemental_options,
-        help="Use for company or internal guidance; this does not change the selected regulation.",
-        key="supplemental-rulebook-selection",
-    )
-    supplemental_upload = st.sidebar.file_uploader(
-        "Or upload supplemental rules (YAML)",
-        type=["yaml", "yml"],
-        key="supplemental-rulebook-upload",
     )
 
     parse_error: str | None = None
@@ -897,34 +848,10 @@ def _sidebar() -> AnalysisState | None:
     market = ""
     try:
         if spec_upload is not None:
-            spec, spec_bytes, spec_name = _read_spec(
-                spec_upload,
-                specs_dir / selected_spec_name,
-            )
-        elif selected_spec_name != "Choose a product spec...":
-            spec, spec_bytes, spec_name = _read_spec(
-                None,
-                specs_dir / selected_spec_name,
-            )
-        regulation_book, rulebook_bytes, rulebook_name, market = _read_regulation(
+            spec, spec_bytes, spec_name = _read_spec(spec_upload)
+        rulebook, rulebook_bytes, rulebook_name, market = _read_regulation(
             selected_regulation,
         )
-        supplemental_book, _, supplemental_name = (
-            _read_supplemental_rulebook(
-                supplemental_upload,
-                selected_supplemental,
-            )
-        )
-        if supplemental_book is not None:
-            rulebook = merge_rulebooks([regulation_book, supplemental_book])
-            rulebook_bytes = yaml.safe_dump(
-                rulebook.model_dump(mode="json", by_alias=True),
-                sort_keys=False,
-                allow_unicode=True,
-            ).encode("utf-8")
-            rulebook_name = f"{rulebook_name}+{supplemental_name}"
-        else:
-            rulebook = regulation_book
     except (OSError, ValueError, ValidationError, yaml.YAMLError) as exc:
         parse_error = str(exc)
         st.sidebar.error(parse_error)
@@ -1005,53 +932,47 @@ def _sidebar() -> AnalysisState | None:
         }
 
     groq_available = groq_is_configured()
-    llm_mode: Literal["cache", "live"] = st.sidebar.selectbox(
-        "LLM mode",
-        ["cache", "live"],
-        index=1 if groq_available else 0,
-        key="llm-mode",
-    )
-    cache_dir = Path(
-        _cache_default() if llm_mode == "cache" else _live_cache_default()
-    )
-    if llm_mode == "cache":
-        cache_dir = Path(
-            st.sidebar.text_input(
-                "LLM cache directory",
-                value=str(cache_dir),
-                help=(
-                    "Matching saved responses improve extraction. If a new artwork "
-                    "has no visual-response cache, PackGuard falls back to local "
-                    "extraction and marks passing findings for review."
-                ),
-            )
-        ).expanduser()
-    elif groq_available:
-        st.sidebar.warning(
-            "Groq Live sends the uploaded artwork and product facts to Groq for "
-            "analysis. Use Cache for local-only processing."
-        )
-    else:
+    llm_mode: Literal["cache", "live"] = "live"
+    cache_dir = Path(_live_cache_default())
+    if not groq_available:
         st.sidebar.error(
-            "Groq Live is unavailable: set GROQ_API_KEY in the project .env file."
+            "API key not configured: set GROQ_API_KEY in .env or Streamlit Secrets."
         )
 
-    run_clicked = st.sidebar.button(
-        "Run",
+    def _start_run() -> None:
+        st.session_state["is_running"] = True
+        st.session_state.pop("run_error", None)
+
+    is_running = bool(st.session_state.get("is_running", False))
+    st.sidebar.button(
+        "Running..." if is_running else "Run",
         type="primary",
         disabled=(
-            artwork_upload is None
+            is_running
+            or artwork_upload is None
             or spec is None
             or rulebook is None
-            or (llm_mode == "live" and not groq_available)
+            or not groq_available
         ),
+        on_click=_start_run,
         key="run-packguard",
     )
-    if run_clicked:
+    if st.session_state.get("run_error"):
+        st.error(st.session_state["run_error"])
+
+    if is_running:
         if parse_error:
-            st.error("Resolve the selected spec or rulebook error before running.")
+            st.session_state["is_running"] = False
+            st.session_state["run_error"] = (
+                "Resolve the selected spec or rulebook error before running."
+            )
+            st.rerun()
         elif artwork_upload is None or spec is None or rulebook is None:
-            st.error("Artwork, a valid spec, and a valid rulebook are required.")
+            st.session_state["is_running"] = False
+            st.session_state["run_error"] = (
+                "Artwork, a valid spec, and a valid rulebook are required."
+            )
+            st.rerun()
         else:
             artwork_bytes = artwork_upload.getvalue()
             scale = scale if is_raster else {}
@@ -1071,10 +992,15 @@ def _sidebar() -> AnalysisState | None:
             )
             _safe_write_input(run_dir, "spec", spec_name, spec_bytes)
             _safe_write_input(run_dir, "rulebook", rulebook_name, rulebook_bytes)
-            progress_bar = st.sidebar.progress(0.0, text="Preparing analysis")
+            progress_bar = st.sidebar.progress(0, text="0% — Preparing analysis...")
+            status_text = st.sidebar.empty()
+            status_text.caption("0% — Starting PackGuard pipeline...")
 
             def progress(value: float, label: str) -> None:
-                progress_bar.progress(value, text=label)
+                pct = max(0, min(100, round(value * 100)))
+                msg = f"{pct}% — {label}"
+                progress_bar.progress(pct, text=msg)
+                status_text.caption(msg)
 
             try:
                 state = run_analysis(
@@ -1090,20 +1016,14 @@ def _sidebar() -> AnalysisState | None:
                     progress=progress,
                 )
             except (FileNotFoundError, OSError, ValueError, ProviderError, ValidationError) as exc:
-                if isinstance(exc, CacheMissError):
-                    missing_path = str(exc).partition(": ")[2]
-                    st.error(
-                        "A saved response is missing for this operation. The "
-                        "local-only artwork fallback was not enough to complete "
-                        "it. Use a matching cached demo input or configure the "
-                        "required live provider."
-                    )
-                    with st.expander("Cache diagnostic"):
-                        st.code(missing_path)
-                else:
-                    st.error(f"PackGuard could not complete this run: {exc}")
+                st.session_state["run_error"] = (
+                    f"PackGuard could not complete this run: {exc}"
+                )
             else:
                 st.session_state["active_run_dir"] = str(state.run_dir)
+            finally:
+                st.session_state["is_running"] = False
+            st.rerun()
 
     runs = _available_runs()
     options = ["New analysis", *[path.name for path in runs]]
