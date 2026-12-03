@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from packguard.config import Settings
 from packguard.llm.provider import (
+    CacheMissError,
     LLMProvider,
     ProviderError,
     ProviderRateLimitError,
@@ -48,6 +49,15 @@ def test_cache_provider_replays_response(tmp_path: Path) -> None:
     assert provider.generate_json(
         "prompt", SampleResponse, cache_key="panel response"
     ).answer == "present"
+
+
+def test_cache_provider_reports_missing_response(tmp_path: Path) -> None:
+    with pytest.raises(CacheMissError, match="Cached LLM response not found"):
+        LLMProvider("cache", cache_dir=tmp_path).generate_json(
+            "prompt",
+            SampleResponse,
+            cache_key="missing",
+        )
 
 
 def test_live_provider_caches_response(tmp_path: Path) -> None:

@@ -13,7 +13,9 @@ from pydantic import ValidationError
 from packguard.chat.agent import prepare_finding_question, run_agent_turn
 from packguard.chat.tools import ChatToolContext
 from packguard.evidence.overlay import create_page_overlays
-from packguard.llm.provider import LLMProvider, ProviderError
+from packguard.llm.factory import create_provider
+from packguard.llm.groq_adapter import groq_is_configured
+from packguard.llm.provider import CacheMissError, ProviderError
 from packguard.models import ArtworkModel, ProductSpec, Rule
 from packguard.rules.compiler import (
     CompiledRuleCandidate,
@@ -144,6 +146,13 @@ def _cache_default() -> str:
     if configured:
         return str(Path(configured).expanduser())
     return str(ROOT / "tests" / "fixtures" / "llm_cache")
+
+
+def _live_cache_default() -> str:
+    configured = os.getenv("LLM_CACHE_DIR")
+    if configured:
+        return str(Path(configured).expanduser())
+    return str(ROOT / "runs" / "llm_cache")
 
 
 def _threshold_values_from_form(
@@ -533,7 +542,10 @@ def _render_compiler(state: AnalysisState) -> None:
                     if uploaded is not None
                     else pasted_text
                 )
-                provider = LLMProvider(state.llm_mode, cache_dir=state.cache_dir)
+                provider = create_provider(
+                    state.llm_mode,
+                    cache_dir=state.cache_dir,
+                )
                 compilation = compile_text(text, document_name, provider)
                 dry_runs = dry_run_rules(
                     [candidate.rule for candidate in compilation.candidates],
@@ -755,7 +767,7 @@ def _render_chat(state: AnalysisState) -> None:
         check_results=state.results,
         focus_finding_id=focused_id,
     )
-    provider = LLMProvider(state.llm_mode, cache_dir=state.cache_dir)
+    provider = create_provider(state.llm_mode, cache_dir=state.cache_dir)
     try:
         turn = run_agent_turn(
             question,
@@ -783,6 +795,16 @@ def _render_chat(state: AnalysisState) -> None:
 
 
 def _render_run(state: AnalysisState) -> None:
+    if any(
+        "VISUAL_EXTRACTION_UNAVAILABLE" in page.reason_codes
+        for page in state.artwork.pages
+    ):
+        st.warning(
+            "No matching cached vision response was available. PackGuard used "
+            "local text and template extraction only; any passing findings were "
+            "downgraded to needs review. Verify symbols, claims, and other visual "
+            "details manually before relying on this report."
+        )
     st.info(
         "The FDA Food Labeling Guide and FSSAI Packaging and Labelling Regulations "
         "are the two selectable references. The built-in YAML checks are illustrative, "
@@ -815,12 +837,17 @@ def _sidebar() -> AnalysisState | None:
     spec_paths = sorted(specs_dir.glob("*.yaml"))
     if not spec_paths:
         raise FileNotFoundError(f"No product specs found in {specs_dir}")
-    spec_names = [path.name for path in spec_paths]
-    default_spec = spec_names.index("demo.yaml") if "demo.yaml" in spec_names else 0
+    spec_names = ["Choose a product spec..."] + [
+        path.name for path in spec_paths
+    ]
     selected_spec_name = st.sidebar.selectbox(
-        "Select product spec",
+        "Product facts to compare against",
         spec_names,
-        index=default_spec,
+        help=(
+            "Choose a verified spec for this exact product, or upload one below. "
+            "The spec supplies expected ingredients, quantity, nutrition, and "
+            "claims; it is not inferred from the artwork."
+        ),
         key="spec-selection",
     )
     spec_upload = st.sidebar.file_uploader(
@@ -864,10 +891,16 @@ def _sidebar() -> AnalysisState | None:
     rulebook_name = ""
     market = ""
     try:
-        spec, spec_bytes, spec_name = _read_spec(
-            spec_upload,
-            specs_dir / selected_spec_name,
-        )
+        if spec_upload is not None:
+            spec, spec_bytes, spec_name = _read_spec(
+                spec_upload,
+                specs_dir / selected_spec_name,
+            )
+        elif selected_spec_name != "Choose a product spec...":
+            spec, spec_bytes, spec_name = _read_spec(
+                None,
+                specs_dir / selected_spec_name,
+            )
         regulation_book, rulebook_bytes, rulebook_name, market = _read_regulation(
             selected_regulation,
         )
@@ -892,7 +925,44 @@ def _sidebar() -> AnalysisState | None:
         st.sidebar.error(parse_error)
 
     if spec is not None and rulebook is not None:
+        if spec.market.casefold() != market.casefold():
+            st.sidebar.warning(
+                f"The selected product spec says {spec.market}; the chosen "
+                f"regulation is {market}. This run will use {market} rules."
+            )
         st.sidebar.caption(f"Market set by regulation: {market}")
+        with st.sidebar.expander(
+            f"Review product facts — {spec.name}",
+            expanded=True,
+        ):
+            st.caption(
+                "Check these against approved product data before running. "
+                "Missing values are not guessed."
+            )
+            st.write(f"SKU: {spec.sku}")
+            st.write(f"Product: {spec.name}")
+            st.write(f"Spec market: {spec.market}")
+            st.write(f"Category: {spec.category}")
+            st.write(
+                f"Net quantity: {spec.net_quantity.value:g} "
+                f"{spec.net_quantity.unit}"
+            )
+            st.write(f"Ingredients: {', '.join(spec.ingredients) or 'Not supplied'}")
+            st.write(f"Allergens: {', '.join(spec.allergens) or 'Not supplied'}")
+            st.write(f"Nutrition per 100: {spec.nutrition_per_100 or 'Not supplied'}")
+            st.write(
+                "Serving size: "
+                + (
+                    f"{spec.serving_size.value:g} {spec.serving_size.unit}"
+                    if spec.serving_size
+                    else "Not supplied"
+                )
+            )
+            st.write(f"GTIN: {spec.gtin or 'Not supplied'}")
+            st.write(f"FSSAI license: {spec.fssai_license or 'Not supplied'}")
+            st.write(
+                f"Allowed claims: {', '.join(spec.allowed_claims) or 'Not supplied'}"
+            )
         spec = spec.model_copy(update={"market": market})
 
     is_raster = (
@@ -929,30 +999,47 @@ def _sidebar() -> AnalysisState | None:
             "dpi": dpi,
         }
 
+    groq_available = groq_is_configured()
     llm_mode: Literal["cache", "live"] = st.sidebar.selectbox(
         "LLM mode",
         ["cache", "live"],
+        index=1 if groq_available else 0,
         key="llm-mode",
     )
-    cache_dir = Path(_cache_default())
+    cache_dir = Path(
+        _cache_default() if llm_mode == "cache" else _live_cache_default()
+    )
     if llm_mode == "cache":
         cache_dir = Path(
             st.sidebar.text_input(
                 "LLM cache directory",
                 value=str(cache_dir),
-                help="Cache mode requires a JSON response for each requested cache key.",
+                help=(
+                    "Matching saved responses improve extraction. If a new artwork "
+                    "has no visual-response cache, PackGuard falls back to local "
+                    "extraction and marks passing findings for review."
+                ),
             )
         ).expanduser()
-    else:
+    elif groq_available:
         st.sidebar.warning(
-            "Live mode requires injected provider callbacks; use cache mode unless "
-            "a live adapter is configured by the host."
+            "Groq Live sends the uploaded artwork and product facts to Groq for "
+            "analysis. Use Cache for local-only processing."
+        )
+    else:
+        st.sidebar.error(
+            "Groq Live is unavailable: set GROQ_API_KEY in the project .env file."
         )
 
     run_clicked = st.sidebar.button(
         "Run",
         type="primary",
-        disabled=artwork_upload is None or spec is None or rulebook is None,
+        disabled=(
+            artwork_upload is None
+            or spec is None
+            or rulebook is None
+            or (llm_mode == "live" and not groq_available)
+        ),
         key="run-packguard",
     )
     if run_clicked:
@@ -998,7 +1085,18 @@ def _sidebar() -> AnalysisState | None:
                     progress=progress,
                 )
             except (FileNotFoundError, OSError, ValueError, ProviderError, ValidationError) as exc:
-                st.error(f"PackGuard could not complete this run: {exc}")
+                if isinstance(exc, CacheMissError):
+                    missing_path = str(exc).partition(": ")[2]
+                    st.error(
+                        "A saved response is missing for this operation. The "
+                        "local-only artwork fallback was not enough to complete "
+                        "it. Use a matching cached demo input or configure the "
+                        "required live provider."
+                    )
+                    with st.expander("Cache diagnostic"):
+                        st.code(missing_path)
+                else:
+                    st.error(f"PackGuard could not complete this run: {exc}")
             else:
                 st.session_state["active_run_dir"] = str(state.run_dir)
 
@@ -1062,7 +1160,11 @@ def main() -> None:
     st.title("PackGuard artwork review")
     state = _sidebar()
     if state is None:
-        st.info("Upload artwork and select a spec and rulebook, then choose Run.")
+        st.info(
+            "Upload artwork, choose a verified product spec for that exact "
+            "product, select the applicable regulation, review the product "
+            "facts in the sidebar, then choose Run."
+        )
         st.caption("Completed runs can be reopened from the sidebar after a refresh.")
         return
     _render_run(state)

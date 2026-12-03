@@ -23,7 +23,17 @@ class OCRBackend(Protocol):
 
 class TesseractBackend:
     def __init__(self, *, command: str | None = None) -> None:
-        self.command = command or os.getenv("TESSERACT_CMD") or shutil.which("tesseract")
+        self.command = (
+            command or os.getenv("TESSERACT_CMD") or shutil.which("tesseract")
+        )
+        if not self.command:
+            windows_default = (
+                Path(os.getenv("ProgramFiles", r"C:\Program Files"))
+                / "Tesseract-OCR"
+                / "tesseract.exe"
+            )
+            if windows_default.is_file():
+                self.command = str(windows_default)
         if not self.command:
             raise OCREngineError(
                 "Tesseract executable not found; install Tesseract or set TESSERACT_CMD"

@@ -9,7 +9,7 @@ import fitz
 import pytest
 from PIL import Image
 
-from packguard.extract.ocr_engine import OCRBackend
+from packguard.extract.ocr_engine import OCRBackend, TesseractBackend
 from packguard.extract.text_blocks import extract_text_blocks, group_vector_spans
 from packguard.ingest.image_loader import NO_PHYSICAL_SCALE, load_image
 from packguard.ingest.panels import load_manual_panels
@@ -43,6 +43,22 @@ class FixtureOCRBackend(OCRBackend):
                 confidence=0.8,
             ),
         ]
+
+
+def test_tesseract_backend_detects_standard_windows_install(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    executable = tmp_path / "Tesseract-OCR" / "tesseract.exe"
+    executable.parent.mkdir()
+    executable.touch()
+    monkeypatch.delenv("TESSERACT_CMD", raising=False)
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    monkeypatch.setattr("packguard.extract.ocr_engine.shutil.which", lambda _: None)
+
+    backend = TesseractBackend()
+
+    assert backend.command == str(executable)
 
 
 def test_pack_01_vector_text_height_matches_generator_ground_truth(

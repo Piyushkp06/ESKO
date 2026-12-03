@@ -19,7 +19,8 @@ from packguard.extract.text_blocks import extract_text_blocks
 from packguard.ingest.image_loader import load_image
 from packguard.ingest.panels import load_manual_panels
 from packguard.ingest.pdf_loader import load_pdf
-from packguard.llm.provider import LLMProvider, ProviderError
+from packguard.llm.factory import create_provider
+from packguard.llm.provider import ProviderError
 from packguard.models import ArtworkModel, CheckSpec, ProductSpec, Rule
 from packguard.report.html_report import write_report
 from packguard.rules.loader import load_rulebook
@@ -161,7 +162,7 @@ def run_command(args: argparse.Namespace) -> Path:
     raw_spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
     spec = ProductSpec.model_validate(raw_spec)
     rulebook = load_rulebook(rulebook_path)
-    provider = LLMProvider(
+    provider = create_provider(
         mode,
         cache_dir=args.llm_cache_dir or settings.llm_cache_dir,
         fixtures=(

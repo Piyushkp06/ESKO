@@ -222,6 +222,11 @@ def triage(
         return review("NO_PHYSICAL_SCALE")
     if confidence < extraction_quality.margins.confidence_fail_min:
         return review("LOW_OCR_CONF")
+    if (
+        check_result.verdict == "pass"
+        and "VISUAL_EXTRACTION_UNAVAILABLE" in reasons
+    ):
+        return review("VISUAL_EXTRACTION_UNAVAILABLE")
 
     numeric_verdict, near_threshold = _numeric_outcome(
         check_result, extraction_quality

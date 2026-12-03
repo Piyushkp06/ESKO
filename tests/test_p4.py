@@ -90,6 +90,14 @@ def _check(
     [
         ("pass", _check("pass"), _rule(), ExtractionQuality(), Verdict.PASS, None),
         (
+            "visual extraction unavailable",
+            _check("pass", reason_codes=["VISUAL_EXTRACTION_UNAVAILABLE"]),
+            _rule(),
+            ExtractionQuality(),
+            Verdict.REVIEW,
+            "VISUAL_EXTRACTION_UNAVAILABLE",
+        ),
+        (
             "deterministic fail",
             _check("fail", check_type="spec_match"),
             _rule("spec_match"),

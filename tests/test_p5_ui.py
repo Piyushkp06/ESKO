@@ -10,10 +10,15 @@ import pytest
 import yaml
 from streamlit.testing.v1 import AppTest
 
+from packguard.llm.groq_adapter import groq_is_configured
 from packguard.models import ProductSpec
 from packguard.rules.loader import load_rulebook, merge_rulebooks
 from packguard.ui import service
-from packguard.ui.app import _REGULATIONS, _read_regulation
+from packguard.ui.app import (
+    _REGULATIONS,
+    _live_cache_default,
+    _read_regulation,
+)
 from packguard.ui.service import (
     AnalysisState,
     load_analysis_state,
@@ -92,10 +97,20 @@ def test_streamlit_ui_smoke() -> None:
     assert not app.exception
     assert app.title[0].value == "PackGuard artwork review"
     assert app.sidebar.button[0].label == "Run"
+    product_spec = next(
+        item
+        for item in app.sidebar.selectbox
+        if item.label == "Product facts to compare against"
+    )
+    assert product_spec.value == "Choose a product spec..."
     regulation = next(
         item for item in app.sidebar.selectbox if item.label == "Regulation"
     )
     assert regulation.options == list(_REGULATIONS)
+    llm_mode = next(
+        item for item in app.sidebar.selectbox if item.label == "LLM mode"
+    )
+    assert llm_mode.value == ("live" if groq_is_configured() else "cache")
 
 
 def test_regulation_choices_load_the_matching_market_rulebook() -> None:
@@ -109,6 +124,14 @@ def test_regulation_choices_load_the_matching_market_rulebook() -> None:
         assert expected_rule_id in {rule.id for rule in rulebook.rules}
         assert market == _REGULATIONS[selection][1]
         assert filename == _REGULATIONS[selection][0]
+
+
+def test_live_model_responses_use_runtime_cache_by_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("LLM_CACHE_DIR", raising=False)
+
+    assert Path(_live_cache_default()) == ROOT / "runs" / "llm_cache"
 
 
 def test_cache_mode_upload_flow_creates_reports_under_one_minute(

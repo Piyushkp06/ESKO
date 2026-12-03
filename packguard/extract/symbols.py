@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from packguard.extract.barcode import BarcodeDecodeError, decode_barcode
 from packguard.llm.prompts import PANEL_ELEMENT_EXTRACTION_PROMPT
-from packguard.llm.provider import LLMProvider
+from packguard.llm.provider import CacheMissError, LLMProvider
 from packguard.models import ArtworkModel, BBox, BarcodeResult, PageInfo, VisualElement
 
 
@@ -199,17 +199,30 @@ def detect_symbols(
     ensure_reference_symbols(reference_dir)
     detected: list[VisualElement] = []
     barcodes: list[BarcodeResult] = []
+    pages = list(artwork.pages)
 
     for page_index, page in enumerate(artwork.pages, start=1):
         image = cv2.imread(page.image_path, cv2.IMREAD_COLOR)
         if image is None:
             raise FileNotFoundError(f"Unable to read rendered page: {page.image_path}")
-        response = provider.generate_json(
-            PANEL_ELEMENT_EXTRACTION_PROMPT,
-            VLMPageResponse,
-            cache_key=f"{cache_prefix}_symbols_page_{page_index}",
-            image_paths=[page.image_path],
-        )
+        try:
+            response = provider.generate_json(
+                PANEL_ELEMENT_EXTRACTION_PROMPT,
+                VLMPageResponse,
+                cache_key=f"{cache_prefix}_symbols_page_{page_index}",
+                image_paths=[page.image_path],
+            )
+        except CacheMissError:
+            response = VLMPageResponse()
+            pages[page_index - 1] = page.model_copy(
+                update={
+                    "reason_codes": list(
+                        dict.fromkeys(
+                            [*page.reason_codes, "VISUAL_EXTRACTION_UNAVAILABLE"]
+                        )
+                    )
+                }
+            )
         candidates: list[dict[str, Any]] = []
         for element in response.elements:
             candidates.append(
@@ -289,4 +302,6 @@ def detect_symbols(
                 )
             )
 
-    return artwork.model_copy(update={"elements": detected, "barcodes": barcodes})
+    return artwork.model_copy(
+        update={"pages": pages, "elements": detected, "barcodes": barcodes}
+    )

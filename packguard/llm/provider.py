@@ -33,6 +33,10 @@ class ProviderResponseError(ProviderError):
     """Raised when a provider response is not valid JSON for its schema."""
 
 
+class CacheMissError(ProviderError):
+    """Raised when cache mode has no response for a requested key."""
+
+
 class LLMProvider:
     _LIVE_ATTEMPTS = 3
 
@@ -66,7 +70,9 @@ class LLMProvider:
         elif self.mode == "cache":
             cache_path = self.cache_dir / f"{self._safe_key(cache_key)}.json"
             if not cache_path.is_file():
-                raise FileNotFoundError(f"Cached LLM response not found: {cache_path}")
+                raise CacheMissError(
+                    f"Cached LLM response not found: {cache_path}"
+                )
             try:
                 payload = json.loads(cache_path.read_text(encoding="utf-8"))
             except json.JSONDecodeError as exc:
@@ -117,6 +123,8 @@ class LLMProvider:
             except ProviderTimeoutError as exc:
                 last_error = exc
             except ProviderRateLimitError as exc:
+                last_error = exc
+            except ProviderResponseError as exc:
                 last_error = exc
             except TimeoutError as exc:
                 last_error = ProviderTimeoutError(

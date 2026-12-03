@@ -33,8 +33,6 @@ packguard/engine/checks/required_text.py
 packguard/engine/checks/spec_match.py
 packguard/engine/checks/symbol_rule.py
 packguard/engine/checks/zone_position.py
-packguard/evaluation/__init__.py
-packguard/evaluation/synthetic.py
 packguard/evidence/__init__.py
 packguard/evidence/crops.py
 packguard/evidence/explain.py
@@ -51,6 +49,8 @@ packguard/ingest/image_loader.py
 packguard/ingest/panels.py
 packguard/ingest/pdf_loader.py
 packguard/llm/__init__.py
+packguard/llm/factory.py
+packguard/llm/groq_adapter.py
 packguard/llm/prompts.py
 packguard/llm/provider.py
 packguard/report/__init__.py
@@ -63,6 +63,7 @@ packguard/rules/schema.py
 packguard/ui/__init__.py
 packguard/ui/app.py
 packguard/ui/service.py
+tests/test_groq_adapter.py
 tests/test_p0.py
 tests/test_p1_ingest.py
 tests/test_p2_extraction.py
@@ -71,3 +72,4 @@ tests/test_p4.py
 tests/test_p5_ui.py
 tests/test_p6_chat.py
 tests/test_p7_compiler.py
+tests/test_qa.py

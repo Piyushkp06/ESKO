@@ -21,7 +21,8 @@ from packguard.extract.symbols import detect_symbols
 from packguard.extract.text_blocks import extract_text_blocks
 from packguard.ingest.image_loader import load_image
 from packguard.ingest.pdf_loader import load_pdf
-from packguard.llm.provider import LLMProvider, ProviderMode
+from packguard.llm.factory import create_provider
+from packguard.llm.provider import CacheMissError, LLMProvider, ProviderMode
 from packguard.models import ArtworkModel, ProductSpec, Rule
 from packguard.report.html_report import update_report_human_decisions, write_report
 from packguard.rules.schema import Rulebook
@@ -92,7 +93,7 @@ def _load_artwork(
 
 
 def _provider(mode: ProviderMode, cache_dir: Path) -> LLMProvider:
-    return LLMProvider(mode, cache_dir=cache_dir)
+    return create_provider(mode, cache_dir=cache_dir)
 
 
 def _triage_result(
@@ -115,17 +116,22 @@ def _triage_result(
             (item.bbox for item in artwork.panels if panels and item.name in panels),
             None,
         )
-        verification = verify_absence(
-            page,
-            rule.title,
-            _target_text(rule, spec),
-            provider,
-            cache_key=f"absence_{rule.id}",
-            panel_bbox=panel,
-            engine=settings.ocr_engine,
-        )
-        absence_status = verification.status
-        result.reason_codes.extend(verification.reason_codes)
+        try:
+            verification = verify_absence(
+                page,
+                rule.title,
+                _target_text(rule, spec),
+                provider,
+                cache_key=f"absence_{rule.id}",
+                panel_bbox=panel,
+                engine=settings.ocr_engine,
+            )
+        except CacheMissError:
+            absence_status = "unverified"
+            result.reason_codes.append("VISUAL_EXTRACTION_UNAVAILABLE")
+        else:
+            absence_status = verification.status
+            result.reason_codes.extend(verification.reason_codes)
 
     quality = ExtractionQuality(
         input_confidences=result.input_confidences,
@@ -181,6 +187,16 @@ def run_analysis(
     if progress:
         progress(0.48, "Comparing artwork with the selected rules")
     raw_results = run_checks(rulebook, artwork, spec, provider=provider)
+    if any(
+        "VISUAL_EXTRACTION_UNAVAILABLE" in page.reason_codes
+        for page in artwork.pages
+    ):
+        for result in raw_results:
+            if (
+                result.verdict == "pass"
+                and "VISUAL_EXTRACTION_UNAVAILABLE" not in result.reason_codes
+            ):
+                result.reason_codes.append("VISUAL_EXTRACTION_UNAVAILABLE")
 
     if progress:
         progress(0.72, "Triaging findings")

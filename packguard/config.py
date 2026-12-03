@@ -5,6 +5,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from dotenv import load_dotenv
+
+
+def load_environment() -> None:
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False)
+
+
+load_environment()
+
 LLMMode = Literal["live", "cache", "mock"]
 OCREngine = Literal["auto", "paddle", "tesseract"]
 DEFAULT_OCR_MIN_CONF = 0.85

@@ -51,9 +51,17 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-Install Tesseract separately if you will review raster artwork. Add its
-executable to `PATH`, or set `TESSERACT_CMD` to its full path. Confirm it is
-available with:
+Install Tesseract separately if you will review raster artwork. On Windows,
+you can install the UB-Mannheim build with:
+
+```powershell
+winget install --id UB-Mannheim.TesseractOCR --exact
+```
+
+PackGuard auto-detects the default Windows installer location,
+`C:\Program Files\Tesseract-OCR\tesseract.exe`. For a custom location, add its
+directory to `PATH` or set `TESSERACT_CMD` to the executable path. Confirm it
+is available with:
 
 ```powershell
 tesseract --version
@@ -80,9 +88,12 @@ For each new review:
 
 1. **Upload artwork:** choose the PDF, PNG, or JPG artwork. Use the actual
    artwork/proof—not a content spreadsheet.
-2. **Select product spec:** choose a matching YAML file under `data/specs/`, or
-   upload a product spec YAML. Do not select `demo.yaml` for a different
-   product; it describes the Oat Drink demo.
+2. **Product facts:** choose a matching YAML file under `data/specs/`, or
+   upload a product spec YAML containing verified data for this exact product.
+   The spec is the expected-value baseline for ingredients, quantity,
+   nutrition, allergens, GTIN, and claims; it is not inferred from the artwork.
+   Review the product facts shown in the sidebar before running. The built-in
+   specs are examples only; `demo.yaml` describes the Oat Drink demo.
 3. **Regulation:** choose the market that applies:
    - **United States — FDA Food Labeling Guide** for US-market artwork.
    - **India — FSSAI Packaging and Labelling Regulations** for India-market
@@ -97,9 +108,10 @@ For each new review:
    the image's DPI is known, **Pack dimensions (mm)** if the physical width and
    height are known, or **Unknown** if neither is available. Unknown scale can
    result in text-height checks needing review. PDFs do not show this control.
-6. **LLM mode:** use **Cache** for demo material that has matching cached
-   responses. **Live** requires a live provider adapter, which is not included
-   in this repository.
+6. **LLM mode:** **Live** uses Groq when `GROQ_API_KEY` is configured; it sends
+   artwork images and review context to Groq. Use **Cache** for local-only
+   demos. For uncached artwork, local text/template extraction is used and
+   passing findings are marked for human review.
 7. Click **Run**. Review the readiness banner, findings, evidence crops, and
    report. Human accept/override decisions require a note and are saved with
    the run.
@@ -143,25 +155,23 @@ The command prints the readiness, finding counts, and HTML report path. CLI
 
 ## API keys and provider modes
 
-The app's **Live** option is not a ready-to-use API integration. The provider
-code requires `live_call` or `vision_call` functions to be supplied by an
-application adapter; this repository does not include a vendor adapter.
-Setting an API key alone will not enable live requests.
-
-The `.env.example` file is a list of example settings, but the application does
-not automatically load `.env` files. Runtime settings are read from process
-environment variables. Do not paste API keys into source code, reports, or
-chat messages. If you add an adapter, follow the provider's data-handling
-requirements before sending artwork or product data to an external service.
+The app loads `.env` from the repository root. Set `GROQ_API_KEY` there to
+enable Groq Live mode; the UI selects Live by default when the key is present.
+The key is never written to reports or logs. Live requests send uploaded
+artwork page images, relevant extracted text, and product/rule context to
+Groq. Use Cache mode for local-only processing.
 
 | Mode | Behavior | Suitable use |
 | --- | --- | --- |
 | `mock` | Uses explicitly supplied in-memory fixtures; no network request. | CLI examples and tests. |
-| `cache` | Reads JSON responses from `LLM_CACHE_DIR`; the required cache key must exist. | Offline demos and previously recorded inputs. |
-| `live` | Calls injected provider functions. No such vendor integration is configured here. | Not usable until an adapter is implemented and configured. |
+| `cache` | Replays matching JSON responses; a missing visual response uses local extraction and forces passing findings to review. | Offline demos and cautious local-only runs. |
+| `live` | Uses the Groq API for text and vision calls, then caches validated responses locally. | New artwork when external processing is approved and configured. |
 
-Custom artwork generally does not have a matching checked-in cache response.
-The default cache is intended for demo inputs, not arbitrary uploads.
+Custom artwork generally does not have a matching checked-in visual response.
+Local text/template extraction can still run, but it does not replace visual
+model review; passing findings are therefore downgraded to needs review.
+Groq Vision currently defaults to `qwen/qwen3.8-27b`; text calls default to
+`openai/gpt-oss-20b`. Override these with `GROQ_VISION_MODEL` and `GROQ_MODEL`.
 
 ## Configuration
 
@@ -170,6 +180,10 @@ Set these variables in the process environment before launching the app or CLI:
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `LLM_MODE` | Default provider mode: `mock`, `cache`, or `live`. | `cache` |
+| `LLM_PROVIDER` | Provider used by Live mode. | `groq` |
+| `GROQ_API_KEY` | Groq API credential; keep it only in `.env` or the process environment. | Unset |
+| `GROQ_MODEL` | Groq text model. | `openai/gpt-oss-20b` |
+| `GROQ_VISION_MODEL` | Groq model for artwork/image requests. | `qwen/qwen3.8-27b` |
 | `LLM_CACHE_DIR` | Directory containing cached JSON responses. | `runs/llm_cache` |
 | `OCR_ENGINE` | OCR backend: `tesseract`, `paddle`, or `auto`. | `tesseract` |
 | `TESSERACT_CMD` | Tesseract executable path when it is not on `PATH`. | Auto-detected |

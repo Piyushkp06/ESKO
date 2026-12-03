@@ -85,6 +85,18 @@ def test_pack_01_symbols_barcode_and_fields(tmp_path: Path) -> None:
     assert extracted.fields.license_position == "below"
 
 
+def test_missing_symbol_cache_uses_local_fallback(tmp_path: Path) -> None:
+    artwork = _artwork(PACK_01, tmp_path, "uncached_pack")
+    extracted = detect_symbols(
+        artwork,
+        LLMProvider("cache", cache_dir=tmp_path / "empty_cache"),
+        cache_prefix="uncached_pack",
+        reference_dir=ROOT / "assets" / "reference_symbols",
+    )
+
+    assert "VISUAL_EXTRACTION_UNAVAILABLE" in extracted.pages[0].reason_codes
+
+
 def test_transposed_digit_barcode_fails_mod10(tmp_path: Path) -> None:
     artwork = _artwork(PACK_02, tmp_path, "pack_02")
     extracted = detect_symbols(
