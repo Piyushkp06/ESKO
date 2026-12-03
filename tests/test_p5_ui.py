@@ -219,3 +219,18 @@ def test_threshold_edit_reruns_only_its_rule_and_changes_verdict(
         finding["rule_id"] == "R-IN-007" and finding["verdict"] == "fail"
         for finding in updated.report["findings"]
     )
+
+
+def test_load_analysis_state_relocates_foreign_page_image_paths(
+    cache_mode_runs: dict[str, object],
+) -> None:
+    state = _state(cache_mode_runs, "pack_01_clean")
+    analysis_path = state.run_dir / "analysis.json"
+    payload = json.loads(analysis_path.read_text(encoding="utf-8"))
+    payload["artwork"]["pages"][0]["image_path"] = r"C:\nonexistent\machine\pages\page_1.png"
+    analysis_path.write_text(json.dumps(payload), encoding="utf-8")
+
+    reloaded = load_analysis_state(state.run_dir)
+
+    assert Path(reloaded.artwork.pages[0].image_path).is_file()
+    assert Path(reloaded.artwork.pages[0].image_path).parent == state.run_dir / "pages"

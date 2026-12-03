@@ -287,6 +287,15 @@ def load_analysis_state(run_dir: Path | str) -> AnalysisState:
     if payload.get("version") != 1:
         raise ValueError(f"Unsupported saved analysis state version: {payload.get('version')}")
     artwork = ArtworkModel.model_validate(payload["artwork"])
+    relocated_pages = []
+    for page in artwork.pages:
+        image_path = Path(page.image_path)
+        if not image_path.is_file():
+            fallback = output / "pages" / Path(page.image_path.replace("\\", "/")).name
+            if fallback.is_file():
+                image_path = fallback
+        relocated_pages.append(page.model_copy(update={"image_path": str(image_path)}))
+    artwork = artwork.model_copy(update={"pages": relocated_pages})
     spec = ProductSpec.model_validate(payload["spec"])
     rulebook = Rulebook.model_validate(payload["rulebook"])
     rule_by_id = {rule.id: rule for rule in rulebook.rules}
