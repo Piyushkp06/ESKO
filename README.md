@@ -2,6 +2,8 @@
 
 **AI-assisted packaging artwork compliance reviewer** with deterministic rule evaluation, evidence-grounded findings, and human-in-the-loop sign-off.
 
+**Live App:** [https://eskoaiforge.streamlit.app/](https://eskoaiforge.streamlit.app/)
+
 PackGuard ingests packaging artwork (PDF, PNG, JPEG), extracts text, layout, nutrition, barcode, and visual elements, compares them against an approved product specification (**YAML or Excel `.xlsx`**) and regulatory/brand rulebooks, and generates auditable **HTML/JSON reports** with cropped visual evidence and annotated page overlays.
 
 > **Important:** Built-in FDA (`us_fda_demo.yaml`) and FSSAI (`in_fssai_demo.yaml`) rulebooks are illustrative demo checks, not complete transcriptions of regulatory law. PackGuard is a review assistant—final compliance decisions remain the responsibility of qualified regulatory reviewers.
@@ -112,6 +114,8 @@ GROQ_VISION_MODEL=qwen/qwen3.8-27b
 ## Usage
 
 ### Option A: Streamlit Web App
+Use the hosted app at **[https://eskoaiforge.streamlit.app/](https://eskoaiforge.streamlit.app/)** or run it locally:
+
 ```powershell
 streamlit run packguard/ui/app.py
 ```
