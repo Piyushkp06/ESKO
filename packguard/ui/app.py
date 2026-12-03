@@ -1025,31 +1025,11 @@ def _sidebar() -> AnalysisState | None:
                 st.session_state["is_running"] = False
             st.rerun()
 
-    runs = _available_runs()
-    options = ["New analysis", *[path.name for path in runs]]
     active_run_dir = st.session_state.get("active_run_dir")
-    default_run_name = (
-        Path(active_run_dir).name
-        if active_run_dir and Path(active_run_dir).name in options
-        else "New analysis"
-    )
-    selected_run = st.sidebar.selectbox(
-        "Open a saved run",
-        options,
-        index=options.index(default_run_name),
-        key=f"saved-run-selection-{default_run_name}",
-    )
-    if selected_run == "New analysis":
+    if not active_run_dir or not Path(active_run_dir).is_dir():
         st.session_state.pop("active_run_dir", None)
         return None
-
-    selected_path = RUNS_DIR / selected_run
-    if active_run_dir != str(selected_path):
-        state = load_analysis_state(selected_path)
-        st.session_state["active_run_dir"] = str(selected_path)
-    else:
-        state = load_analysis_state(selected_path)
-    return state
+    return load_analysis_state(Path(active_run_dir))
 
 
 def main() -> None:
@@ -1086,11 +1066,10 @@ def main() -> None:
     state = _sidebar()
     if state is None:
         st.info(
-            "Upload artwork, choose a verified product spec for that exact "
+            "Upload artwork, upload a verified product spec for that exact "
             "product, select the applicable regulation, review the product "
-            "facts in the sidebar, then choose Run."
+            "facts in the sidebar, then click Run."
         )
-        st.caption("Completed runs can be reopened from the sidebar after a refresh.")
         return
     _render_run(state)
 

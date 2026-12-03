@@ -103,7 +103,7 @@ def test_streamlit_ui_smoke() -> None:
     assert regulation.options == list(_REGULATIONS)
     assert regulation.options == ["INDIA Regulation", "US Regulation"]
     assert not any(
-        item.label in {"Product facts to compare against", "LLM mode", "Optional supplemental rules"}
+        item.label in {"Product facts to compare against", "LLM mode", "Optional supplemental rules", "Open a saved run"}
         for item in app.sidebar.selectbox
     )
 
