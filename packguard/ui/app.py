@@ -756,15 +756,6 @@ def _render_chat(state: AnalysisState) -> None:
         key=f"chat-focus-{state.run_dir.name}",
     )
     focused_id = None if selected_focus == "__all__" else selected_focus
-    finding = next(
-        (
-            item
-            for item in findings
-            if item["id"] == focused_id
-        ),
-        None,
-    )
-    focused_panel = (finding or {}).get("panel") or "front_pdp"
     history_key = f"chat-history-{state.run_dir.name}"
     messages = st.session_state.setdefault(history_key, [])
     for message in messages:
@@ -786,30 +777,6 @@ def _render_chat(state: AnalysisState) -> None:
         "Answers use the report, selected rulebook, product spec, and extracted artwork. "
         "Regulatory interpretation must be confirmed by the regulatory team."
     )
-    suggestion_columns = st.columns(4)
-    suggestions = (
-        "Why is this a fail?",
-        "What clause is this from?",
-        "What would fix it?",
-        f"What if the {focused_panel} panel shrinks 10%?",
-    )
-    for index, suggestion in enumerate(suggestions):
-        if suggestion_columns[index].button(
-            suggestion,
-            key=f"chat-suggestion-{state.run_dir.name}-{index}",
-        ):
-            if focused_id and index < 3:
-                question = suggestion.replace("this", focused_id)
-                if index == 0:
-                    question = f"Why is {focused_id} a fail?"
-                elif index == 1:
-                    question = f"What clause is finding {focused_id} from?"
-                else:
-                    question = f"What would fix finding {focused_id}?"
-            else:
-                question = suggestion
-            st.session_state["chat-pending-question"] = question
-            st.rerun()
 
     question = st.chat_input("Ask about this review")
     pending = st.session_state.pop("chat-pending-question", None)
