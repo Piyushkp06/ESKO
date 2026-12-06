@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from packguard.chat.rag import build_context_index
 from packguard.chat.tools import ChatToolContext, execute_tool
 from packguard.llm.prompts import CHAT_SYSTEM_PROMPT
 from packguard.llm.provider import LLMProvider
@@ -78,7 +79,30 @@ def _missing_document(question: str) -> str | None:
     return None
 
 
-def _compact_value(value: Any, *, max_list: int = 12, max_str: int = 800) -> Any:
+def _retrieve_top_findings(
+    question: str,
+    findings_summary: list[dict[str, Any]],
+    *,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Select the most relevant findings for the question using lexical overlap."""
+    q_terms = {t for t in re.findall(r"[a-z0-9]+", question.lower()) if len(t) > 1}
+    if not q_terms or len(findings_summary) <= limit:
+        return findings_summary[:limit]
+    scored: list[tuple[int, int, dict[str, Any]]] = []
+    for idx, item in enumerate(findings_summary):
+        text = " ".join(
+            str(item.get(k, "")) for k in ("id", "rule_id", "verdict", "title")
+        ).lower()
+        item_terms = set(re.findall(r"[a-z0-9]+", text))
+        overlap = len(q_terms & item_terms)
+        verdict_boost = 1 if item.get("verdict") in {"fail", "needs_review"} else 0
+        scored.append((overlap, verdict_boost, -idx, item))
+    scored.sort(reverse=True)
+    return [entry[-1] for entry in scored[:limit]]
+
+
+def _compact_value(value: Any, *, max_list: int = 8, max_str: int = 400) -> Any:
     if isinstance(value, str):
         return value if len(value) <= max_str else value[:max_str] + "..."
     if isinstance(value, list):
@@ -93,21 +117,23 @@ def _compact_value(value: Any, *, max_list: int = 12, max_str: int = 800) -> Any
                 compacted["evidence_count"] = len(v)
                 compacted["evidence"] = [
                     {"page": item.get("bbox", {}).get("page"), "label": item.get("label")}
-                    for item in v[:3]
+                    for item in v[:2]
                     if isinstance(item, dict)
                 ]
+            elif k == "checks_evaluated" and isinstance(v, list):
+                compacted["checks_evaluated_count"] = len(v)
             else:
                 compacted[k] = _compact_value(v, max_list=max_list, max_str=max_str)
         return compacted
     return value
 
 
-def _compact_tool_outputs_json(tool_outputs: list[dict[str, Any]], max_chars: int = 8000) -> str:
+def _compact_tool_outputs_json(tool_outputs: list[dict[str, Any]], max_chars: int = 2800) -> str:
     compacted = _compact_value(tool_outputs)
     text = json.dumps(compacted, sort_keys=True, ensure_ascii=True)
     if len(text) <= max_chars:
         return text
-    tighter = _compact_value(tool_outputs, max_list=5, max_str=300)
+    tighter = _compact_value(tool_outputs, max_list=4, max_str=200)
     text = json.dumps(tighter, sort_keys=True, ensure_ascii=True)
     return text[:max_chars]
 
@@ -401,6 +427,11 @@ def run_agent_turn(
             ]
         )
     else:
+        planner_manifest = dict(manifest)
+        if "findings_summary" in planner_manifest:
+            planner_manifest["findings_summary"] = _retrieve_top_findings(
+                question, planner_manifest["findings_summary"], limit=5
+            )
         planner_prompt = (
             f"{CHAT_SYSTEM_PROMPT}\n\n"
             "Select only the tools needed to answer the user's question. Use get_finding and "
@@ -408,8 +439,8 @@ def run_agent_turn(
             "If the answer is outside the available context, set refusal=true and name the "
             "missing document. Available tool names: get_finding, get_rule, search_rulebook, "
             "get_element, what_if_scale.\n\n"
-            f"Context manifest:\n{json.dumps(manifest, sort_keys=True)}\n"
-            f"Recent conversation:\n{json.dumps((history or [])[-2:], ensure_ascii=True)[-1500:]}\n"
+            f"Context manifest:\n{json.dumps(planner_manifest, sort_keys=True)}\n"
+            f"Recent conversation:\n{json.dumps((history or [])[-2:], ensure_ascii=True)[-800:]}\n"
             f"User question:\n{question}"
         )
         plan = provider.generate_json(
@@ -500,15 +531,27 @@ def run_agent_turn(
             "a report finding or selected rulebook entry relevant to the question",
         )
 
+    rag_section = ""
+    if getattr(provider, "mode", None) == "live":
+        rag_chunks = build_context_index(context).retrieve(
+            question, top_k=4, max_chars=1800
+        )
+        if rag_chunks:
+            rag_section = (
+                f"\nRetrieved context (RAG top-{len(rag_chunks)}):\n"
+                f"{json.dumps(rag_chunks, ensure_ascii=True)}\n"
+            )
+
     answer_prompt = (
         f"{CHAT_SYSTEM_PROMPT}\n\n"
-        "Answer using only these tool outputs. Do not invent details. Cite the applicable "
+        "Answer using only these tool outputs and retrieved context. Do not invent details. Cite the applicable "
         "finding id and rule id where available; cite element ids when an extracted element "
         "is the only source. For a what-if answer, use only measurements returned by "
         "what_if_scale.\n\n"
         f"Question:\n{question}\n"
-        f"Conversation:\n{json.dumps(history or [], ensure_ascii=True)[-1500:]}\n"
+        f"Conversation:\n{json.dumps((history or [])[-2:], ensure_ascii=True)[-800:]}\n"
         f"Tool outputs:\n{_compact_tool_outputs_json(tool_outputs)}"
+        f"{rag_section}"
     )
     answer_result = provider.generate_json(
         answer_prompt,
