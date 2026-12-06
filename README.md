@@ -121,11 +121,9 @@ streamlit run packguard/ui/app.py
 ```
 Open `http://localhost:8501` and configure the sidebar:
 1. **Upload artwork:** PDF, PNG, or JPG proof.
-2. **Product facts:** Choose a built-in spec from `data/specs/` or upload your own **`.yaml` / `.yml` / `.xlsx`** file.
-3. **Regulation:** Select **United States — FDA Food Labeling Guide** or **India — FSSAI Packaging and Labelling Regulations**.
-4. **Optional supplemental rules:** Combine with `Company brand demo`, a compiled rulebook under `runs/compiled/` (e.g., `us_fda_comprehensive.yaml`), or upload a custom YAML rulebook.
-5. **LLM mode:** Use **Live** (Groq) or **Cache** (local-only).
-6. Click **Run** to inspect the readiness banner (`READY`, `READY_PENDING_REVIEW`, `NOT_READY`), findings, cropped evidence, annotated artwork viewer, rulebook coverage, and grounded chat.
+2. **Upload product spec (YAML or XLSX):** Upload a verified `.yaml`, `.yml`, or `.xlsx` product specification.
+3. **Regulation:** Select **INDIA Regulation** (`in_fssai_comprehensive.yaml`, 13 rules) or **US Regulation** (`us_fda_comprehensive.yaml`, 11 rules).
+4. Click **Run** and track the live `%` progress bar to inspect the readiness banner (`READY`, `READY_PENDING_REVIEW`, `NOT_READY`), KPI cards, findings, cropped evidence, annotated artwork viewer, rulebook coverage, and grounded chat.
 
 ### Option B: Command-Line Interface (`packguard`)
 ```powershell
