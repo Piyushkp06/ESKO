@@ -182,13 +182,22 @@ def _finding_text(artwork: ArtworkModel, finding: dict[str, Any]) -> str:
 def _readiness(report: dict[str, Any]) -> None:
     readiness = str(report["readiness"])
     icon, label = {
-        "READY": ("✓", "READY"),
-        "READY_PENDING_REVIEW": ("⚠", "READY — PENDING REVIEW"),
-        "NOT_READY": ("✕", "NOT READY"),
+        "READY": ("✓", "READY FOR RELEASE"),
+        "READY_PENDING_REVIEW": ("⚠", "READY — PENDING HUMAN REVIEW"),
+        "NOT_READY": ("✕", "NOT READY — ACTION REQUIRED"),
     }[readiness]
     css_class = readiness.casefold()
+    meta = (
+        f"{html.escape(str(report.get('product', '')))} · "
+        f"SKU {html.escape(str(report.get('sku', '')))} · "
+        f"Market {html.escape(str(report.get('market', '')))} · "
+        f"{html.escape(str(report.get('rulebook', '')))}"
+    )
     st.markdown(
-        f'<div class="readiness {css_class}">{icon} &nbsp; {label}</div>',
+        f'<div class="readiness {css_class}">'
+        f'<div class="readiness-title">{icon} &nbsp; {label}</div>'
+        f'<div class="readiness-meta">{meta}</div>'
+        f'</div>',
         unsafe_allow_html=True,
     )
 
@@ -196,37 +205,67 @@ def _readiness(report: dict[str, Any]) -> None:
 def _render_summary(state: AnalysisState) -> None:
     report = state.report
     _readiness(report)
-    st.subheader("Verdict counts")
-    metrics = st.columns(3)
-    for column, (key, label) in zip(
-        metrics,
-        (("pass", "✓ PASS"), ("fail", "✕ FAIL"), ("review", "⚠ REVIEW")),
-    ):
-        column.metric(label, report["counts"][key])
+    counts = report["counts"]
+    total_rules = counts["pass"] + counts["fail"] + counts["review"]
+    metrics = st.columns(4)
+    card_specs = [
+        ("pass", "✓ PASS", counts["pass"], "#188038"),
+        ("fail", "✕ FAIL", counts["fail"], "#b3261e"),
+        ("review", "⚠ NEEDS REVIEW", counts["review"], "#a56a00"),
+        ("total", "≡ TOTAL RULES", total_rules, "#2563eb"),
+    ]
+    for column, (_, label, value, accent) in zip(metrics, card_specs):
+        column.markdown(
+            f'<div class="kpi-card" style="border-top: 4px solid {accent};">'
+            f'<div class="kpi-label">{label}</div>'
+            f'<div class="kpi-value">{value}</div>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
-    st.subheader("Top blocking issues")
+    st.markdown("")
+    issue_cols = st.columns(2)
     blocking = [
         finding
         for finding in report["findings"]
         if finding["verdict"] == "fail"
     ]
-    if not blocking:
-        st.success("No blocking issues were identified.")
-    for finding in blocking[:5]:
-        st.markdown(
-            f"- **✕ {finding['rule_id']} — {finding['title']}** "
-            f"(confidence {finding['confidence']:.2f})"
-        )
+    reviews = [
+        finding
+        for finding in report["findings"]
+        if finding["verdict"] == "needs_review"
+    ]
+    with issue_cols[0]:
+        st.subheader("Blocking issues")
+        if not blocking:
+            st.success("No blocking failures identified.")
+        for finding in blocking[:5]:
+            st.markdown(
+                f"- **✕ {finding['rule_id']}** — {finding['title']} "
+                f"*(conf {finding['confidence']:.2f})*"
+            )
+    with issue_cols[1]:
+        st.subheader("Pending human review")
+        if not reviews:
+            st.success("No items pending human review.")
+        for finding in reviews[:5]:
+            st.markdown(
+                f"- **⚠ {finding['rule_id']}** — {finding['title']} "
+                f"*(conf {finding['confidence']:.2f})*"
+            )
 
+    st.divider()
+    st.subheader("Export & downloads")
     report_html = state.run_dir / "report.html"
     report_json = state.run_dir / "report.json"
-    download_columns = st.columns(2)
+    download_columns = st.columns(2 + len(report["annotated_pages"]))
     download_columns[0].download_button(
         "Download HTML report",
         data=report_html.read_bytes(),
         file_name="packguard-report.html",
         mime="text/html",
         key="download-html-report",
+        use_container_width=True,
     )
     download_columns[1].download_button(
         "Download JSON report",
@@ -234,15 +273,17 @@ def _render_summary(state: AnalysisState) -> None:
         file_name="packguard-report.json",
         mime="application/json",
         key="download-json-report",
+        use_container_width=True,
     )
     for index, relative_path in enumerate(report["annotated_pages"], start=1):
         path = state.run_dir / relative_path
-        st.download_button(
-            f"Download annotated page {index} (PNG)",
+        download_columns[1 + index].download_button(
+            f"Annotated page {index} (PNG)",
             data=path.read_bytes(),
             file_name=f"annotated-page-{index}.png",
             mime="image/png",
             key=f"download-annotated-{index}",
+            use_container_width=True,
         )
 
 
@@ -279,80 +320,85 @@ def _render_findings(state: AnalysisState) -> None:
         st.info("No findings match the selected filters.")
     for finding in visible:
         icon, label = _VERDICT_META[finding["verdict"]]
-        st.markdown(
-            f'<div class="finding-heading {finding["verdict"]}">'
-            f'{icon} &nbsp; {label} &nbsp; {html.escape(finding["rule_id"])}'
-            f' — {html.escape(finding["title"])}</div>',
-            unsafe_allow_html=True,
-        )
-        st.caption(
-            f"Severity: {finding['severity']} · Category: {finding['category']} · "
-            f"Panel: {finding.get('panel') or 'Unassigned'} · "
-            f"Confidence: {finding['confidence']:.3f} · "
-            f"Reason codes: {', '.join(finding['reason_codes']) or 'none'}"
-        )
-        columns = st.columns(2)
-        columns[0].markdown("**Observed**")
-        columns[0].json(finding["observed"], expanded=False)
-        columns[1].markdown("**Required**")
-        columns[1].json(finding["expected"], expanded=False)
-        citation = finding["rule_citation"]
-        st.markdown(
-            f"**{citation['doc']}**"
-            + (f" · {citation['clause']}" if citation.get("clause") else "")
-        )
-        st.markdown(f"> {citation['quote']}")
-        image_columns = st.columns(min(3, max(1, len(finding["evidence"]))))
-        for index, evidence in enumerate(finding["evidence"]):
-            image_path = state.run_dir / evidence["crop_path"]
-            if image_path.is_file():
-                image_columns[index % len(image_columns)].image(
-                    str(image_path),
-                    caption=f"Page {evidence['bbox']['page']} evidence",
-                )
-        st.markdown(f"**Why it matters:** {finding['explanation']}")
-        st.markdown(f"**Fix:** {finding['fix']}")
-        old_decision = decisions.get(finding["id"])
-        if old_decision:
-            disposition = old_decision["decision"].capitalize()
-            st.info(f"Human disposition: {disposition}. Note: {old_decision['note']}")
-        st.caption(
-            "Human dispositions are recorded separately and do not rewrite the "
-            "automated verdict or release readiness."
-        )
-
-        action_columns = st.columns(2)
-        if action_columns[0].button(
-            "Ask about this",
-            key=f"ask-{finding['id']}",
-            help="Queue this finding as context in the Chat tab.",
-        ):
-            st.session_state["chat_context"] = {
-                "finding_id": finding["id"],
-                "rule_id": finding["rule_id"],
-                "question": prepare_finding_question(finding["id"]),
-            }
-        with st.form(f"decision-form-{finding['id']}"):
-            note = st.text_area(
-                "Required note for acceptance or override",
-                key=f"decision-note-{finding['id']}",
+        with st.container(border=True):
+            st.markdown(
+                f'<div class="finding-heading {finding["verdict"]}">'
+                f'{icon} &nbsp; {label} &nbsp; {html.escape(finding["rule_id"])}'
+                f' — {html.escape(finding["title"])}</div>',
+                unsafe_allow_html=True,
             )
-            accepted = st.form_submit_button("Accept", type="secondary")
-            overridden = st.form_submit_button("Override", type="primary")
-            if accepted or overridden:
-                try:
-                    save_human_decision(
-                        state.run_dir,
-                        finding_id=finding["id"],
-                        rule_id=finding["rule_id"],
-                        decision="accepted" if accepted else "overridden",
-                        note=note,
+            st.caption(
+                f"Severity: {finding['severity']} · Category: {finding['category']} · "
+                f"Panel: {finding.get('panel') or 'Unassigned'} · "
+                f"Confidence: {finding['confidence']:.3f} · "
+                f"Reason codes: {', '.join(finding['reason_codes']) or 'none'}"
+            )
+            columns = st.columns(2)
+            columns[0].markdown("**Observed**")
+            columns[0].json(finding["observed"], expanded=False)
+            columns[1].markdown("**Required**")
+            columns[1].json(finding["expected"], expanded=False)
+            citation = finding["rule_citation"]
+            st.markdown(
+                f"**{citation['doc']}**"
+                + (f" · {citation['clause']}" if citation.get("clause") else "")
+            )
+            st.markdown(f"> {citation['quote']}")
+            image_columns = st.columns(min(3, max(1, len(finding["evidence"]))))
+            for index, evidence in enumerate(finding["evidence"]):
+                image_path = state.run_dir / evidence["crop_path"]
+                if image_path.is_file():
+                    image_columns[index % len(image_columns)].image(
+                        str(image_path),
+                        caption=f"Page {evidence['bbox']['page']} evidence",
                     )
-                except ValueError as exc:
-                    st.error(str(exc))
-                else:
-                    st.success("Human decision saved to this run and report.")
-                    st.rerun()
+            st.markdown(f"**Why it matters:** {finding['explanation']}")
+            st.markdown(f"**Fix:** {finding['fix']}")
+            old_decision = decisions.get(finding["id"])
+            if old_decision:
+                disposition = old_decision["decision"].capitalize()
+                st.info(f"Human disposition: {disposition}. Note: {old_decision['note']}")
+            st.caption(
+                "Human dispositions are recorded separately and do not rewrite the "
+                "automated verdict or release readiness."
+            )
+
+            if st.button(
+                "Ask about this in Chat",
+                key=f"ask-{finding['id']}",
+                help="Queue this finding as context in the Chat tab.",
+            ):
+                st.session_state["chat_context"] = {
+                    "finding_id": finding["id"],
+                    "rule_id": finding["rule_id"],
+                    "question": prepare_finding_question(finding["id"]),
+                }
+            with st.form(f"decision-form-{finding['id']}"):
+                note = st.text_area(
+                    "Required note for acceptance or override",
+                    key=f"decision-note-{finding['id']}",
+                )
+                btn_cols = st.columns(2)
+                accepted = btn_cols[0].form_submit_button(
+                    "Accept", type="secondary", use_container_width=True
+                )
+                overridden = btn_cols[1].form_submit_button(
+                    "Override", type="primary", use_container_width=True
+                )
+                if accepted or overridden:
+                    try:
+                        save_human_decision(
+                            state.run_dir,
+                            finding_id=finding["id"],
+                            rule_id=finding["rule_id"],
+                            decision="accepted" if accepted else "overridden",
+                            note=note,
+                        )
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    else:
+                        st.success("Human decision saved to this run and report.")
+                        st.rerun()
 
 
 def _draw_highlight(
@@ -671,6 +717,7 @@ def _render_compiler(state: AnalysisState) -> None:
 
 def _render_chat(state: AnalysisState) -> None:
     st.subheader("Grounded chat")
+    findings = state.report.get("findings", [])
     queued = st.session_state.get("chat_context")
     if queued:
         st.markdown(
@@ -683,11 +730,36 @@ def _render_chat(state: AnalysisState) -> None:
         ):
             st.session_state["chat-pending-question"] = queued["question"]
             st.rerun()
-    focused_id = queued.get("finding_id") if queued else None
+
+    finding_options = [item["id"] for item in findings] + ["__all__"]
+    finding_labels = {
+        item["id"]: f"{item['rule_id']} · {_VERDICT_META[item['verdict']][1]} · {item['title']}"
+        for item in findings
+    }
+    finding_labels["__all__"] = "All findings (general)"
+    default_focus = (
+        queued.get("finding_id")
+        if queued and queued.get("finding_id") in finding_labels
+        else next(
+            (item["id"] for item in findings if item["verdict"] == "fail"),
+            next(
+                (item["id"] for item in findings if item["verdict"] == "needs_review"),
+                finding_options[0],
+            ),
+        )
+    )
+    selected_focus = st.selectbox(
+        "Focus finding",
+        finding_options,
+        index=finding_options.index(default_focus),
+        format_func=lambda fid: finding_labels.get(fid, fid),
+        key=f"chat-focus-{state.run_dir.name}",
+    )
+    focused_id = None if selected_focus == "__all__" else selected_focus
     finding = next(
         (
             item
-            for item in state.report["findings"]
+            for item in findings
             if item["id"] == focused_id
         ),
         None,
@@ -757,12 +829,13 @@ def _render_chat(state: AnalysisState) -> None:
     )
     provider = create_provider(state.llm_mode, cache_dir=state.cache_dir)
     try:
-        turn = run_agent_turn(
-            question,
-            chat_context,
-            provider,
-            history=messages[:-1][-10:],
-        )
+        with st.spinner("Generating grounded answer..."):
+            turn = run_agent_turn(
+                question,
+                chat_context,
+                provider,
+                history=messages[:-1][-10:],
+            )
     except (FileNotFoundError, ProviderError, ValueError) as error:
         st.error(f"Could not answer from the configured chat provider: {error}")
         return
@@ -815,6 +888,9 @@ def _render_run(state: AnalysisState) -> None:
 
 def _sidebar() -> AnalysisState | None:
     st.sidebar.header("New artwork review")
+    st.sidebar.markdown("## 🛡️ PackGuard")
+    st.sidebar.caption("Packaging artwork compliance review")
+    st.sidebar.divider()
     artwork_upload = st.sidebar.file_uploader(
         "Upload artwork",
         type=["pdf", "png", "jpg", "jpeg"],
@@ -944,6 +1020,7 @@ def _sidebar() -> AnalysisState | None:
         st.session_state.pop("run_error", None)
 
     is_running = bool(st.session_state.get("is_running", False))
+    st.sidebar.divider()
     st.sidebar.button(
         "Running..." if is_running else "Run",
         type="primary",
@@ -955,6 +1032,7 @@ def _sidebar() -> AnalysisState | None:
             or not groq_available
         ),
         on_click=_start_run,
+        use_container_width=True,
         key="run-packguard",
     )
     if st.session_state.get("run_error"):
@@ -993,14 +1071,10 @@ def _sidebar() -> AnalysisState | None:
             _safe_write_input(run_dir, "spec", spec_name, spec_bytes)
             _safe_write_input(run_dir, "rulebook", rulebook_name, rulebook_bytes)
             progress_bar = st.sidebar.progress(0, text="0% — Preparing analysis...")
-            status_text = st.sidebar.empty()
-            status_text.caption("0% — Starting PackGuard pipeline...")
 
             def progress(value: float, label: str) -> None:
                 pct = max(0, min(100, round(value * 100)))
-                msg = f"{pct}% — {label}"
-                progress_bar.progress(pct, text=msg)
-                status_text.caption(msg)
+                progress_bar.progress(pct, text=f"{pct}% — {label}")
 
             try:
                 state = run_analysis(
@@ -1042,19 +1116,27 @@ def main() -> None:
     st.markdown(
         """
         <style>
-        html, body, [class*="css"] { font-size: 18px; }
-        h1 { font-size: 2.6rem !important; }
-        h2 { font-size: 2.0rem !important; }
-        h3 { font-size: 1.45rem !important; }
-        button, input, textarea, select { font-size: 1.05rem !important; }
-        .readiness { padding: 1.1rem 1.4rem; border-radius: .55rem;
-                     font-size: 1.7rem; font-weight: 800; margin: .5rem 0 1.2rem; }
+        .block-container { padding-top: 2rem; padding-bottom: 2.5rem; }
+        h1 { font-size: 2.25rem !important; font-weight: 800 !important; letter-spacing: -0.02em; }
+        h2 { font-size: 1.5rem !important; font-weight: 700 !important; }
+        h3 { font-size: 1.2rem !important; font-weight: 600 !important; }
+        .readiness { padding: 1.15rem 1.4rem; border-radius: .65rem; margin: .4rem 0 1.2rem; }
+        .readiness-title { font-size: 1.45rem; font-weight: 800; }
+        .readiness-meta { font-size: 0.92rem; opacity: 0.85; margin-top: 0.25rem; }
         .ready { background: #d7f0dd; color: #14532d; border: 2px solid #188038; }
-        .ready_pending_review { background: #fff3cd; color: #593f00;
-                                border: 2px solid #a56a00; }
+        .ready_pending_review { background: #fff3cd; color: #593f00; border: 2px solid #a56a00; }
         .not_ready { background: #fde2e1; color: #7a1712; border: 2px solid #b3261e; }
-        .finding-heading { border-left: 8px solid; padding: .8rem 1rem;
-                           font-size: 1.3rem; font-weight: 800; margin-top: 1.5rem; }
+        .kpi-card { border-radius: .6rem; padding: .9rem 1rem; background: rgba(127, 127, 127, 0.08);
+                    border: 1px solid rgba(127, 127, 127, 0.22); }
+        .kpi-label { font-size: 0.82rem; font-weight: 700; opacity: 0.8; letter-spacing: 0.03em; }
+        .kpi-value { font-size: 2rem; font-weight: 800; margin-top: 0.2rem; }
+        .step-card { border-radius: .65rem; padding: 1.1rem 1.15rem; height: 100%;
+                     background: rgba(127, 127, 127, 0.07); border: 1px solid rgba(127, 127, 127, 0.22); }
+        .step-num { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; opacity: 0.7; }
+        .step-title { font-size: 1.1rem; font-weight: 700; margin: 0.25rem 0 0.35rem; }
+        .step-desc { font-size: 0.93rem; opacity: 0.85; line-height: 1.45; }
+        .finding-heading { border-left: 6px solid; padding: .7rem 1rem; border-radius: .35rem;
+                           font-size: 1.15rem; font-weight: 700; margin-bottom: .4rem; }
         .finding-heading.pass { border-color: #188038; background: #e5f4e9; color: #14532d; }
         .finding-heading.fail { border-color: #b3261e; background: #fde2e1; color: #7a1712; }
         .finding-heading.needs_review { border-color: #a56a00; background: #fff3cd; color: #593f00; }
@@ -1065,10 +1147,28 @@ def main() -> None:
     st.title("PackGuard artwork review")
     state = _sidebar()
     if state is None:
+        st.caption(
+            "Automated compliance review for packaging artwork against approved product specifications."
+        )
+        steps = st.columns(3)
+        cards = [
+            ("Step 1", "Upload Artwork", "Upload your carton or label proof as PDF, PNG, or JPG in the left sidebar."),
+            ("Step 2", "Upload Product Spec", "Provide the approved YAML or Excel (.xlsx) specification with net quantity, ingredients, allergens, nutrition, and claims."),
+            ("Step 3", "Select Regulation & Run", "Choose INDIA Regulation or US Regulation and click Run to generate evidence-backed findings and downloadable reports."),
+        ]
+        for col, (num, title, desc) in zip(steps, cards):
+            col.markdown(
+                f'<div class="step-card">'
+                f'<div class="step-num">{num}</div>'
+                f'<div class="step-title">{title}</div>'
+                f'<div class="step-desc">{desc}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+        st.markdown("")
         st.info(
-            "Upload artwork, upload a verified product spec for that exact "
-            "product, select the applicable regulation, review the product "
-            "facts in the sidebar, then click Run."
+            "PackGuard combines deterministic rules (net quantity, nutrition arithmetic, barcodes, typography, cross-panel checks) "
+            "with visual & claim analysis. All findings include cropped evidence for human sign-off."
         )
         return
     _render_run(state)

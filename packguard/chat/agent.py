@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from decimal import Decimal, InvalidOperation
@@ -77,6 +78,40 @@ def _missing_document(question: str) -> str | None:
     return None
 
 
+def _compact_value(value: Any, *, max_list: int = 12, max_str: int = 800) -> Any:
+    if isinstance(value, str):
+        return value if len(value) <= max_str else value[:max_str] + "..."
+    if isinstance(value, list):
+        trimmed = [_compact_value(item, max_list=max_list, max_str=max_str) for item in value[:max_list]]
+        if len(value) > max_list:
+            trimmed.append(f"... ({len(value) - max_list} more items)")
+        return trimmed
+    if isinstance(value, dict):
+        compacted: dict[str, Any] = {}
+        for k, v in value.items():
+            if k == "evidence" and isinstance(v, list):
+                compacted["evidence_count"] = len(v)
+                compacted["evidence"] = [
+                    {"page": item.get("bbox", {}).get("page"), "label": item.get("label")}
+                    for item in v[:3]
+                    if isinstance(item, dict)
+                ]
+            else:
+                compacted[k] = _compact_value(v, max_list=max_list, max_str=max_str)
+        return compacted
+    return value
+
+
+def _compact_tool_outputs_json(tool_outputs: list[dict[str, Any]], max_chars: int = 8000) -> str:
+    compacted = _compact_value(tool_outputs)
+    text = json.dumps(compacted, sort_keys=True, ensure_ascii=True)
+    if len(text) <= max_chars:
+        return text
+    tighter = _compact_value(tool_outputs, max_list=5, max_str=300)
+    text = json.dumps(tighter, sort_keys=True, ensure_ascii=True)
+    return text[:max_chars]
+
+
 def _clause_turn(
     question: str,
     context: ChatToolContext,
@@ -148,9 +183,32 @@ def _context_manifest(context: ChatToolContext) -> dict[str, Any]:
     if not isinstance(findings, list):
         findings = []
     rules = getattr(context.rulebook, "rules", [])
+    spec = context.spec
+    spec_summary = None
+    if spec is not None:
+        spec_summary = {
+            "sku": getattr(spec, "sku", None),
+            "name": getattr(spec, "name", None),
+            "market": getattr(spec, "market", None),
+            "net_quantity": (
+                f"{spec.net_quantity.value:g} {spec.net_quantity.unit}"
+                if getattr(spec, "net_quantity", None)
+                else None
+            ),
+        }
     return {
         "finding_ids": [
             str(item.get("id"))
+            for item in findings
+            if isinstance(item, dict) and item.get("id") is not None
+        ],
+        "findings_summary": [
+            {
+                "id": str(item.get("id")),
+                "rule_id": str(item.get("rule_id", "")),
+                "verdict": str(item.get("verdict", "")),
+                "title": str(item.get("title", "")),
+            }
             for item in findings
             if isinstance(item, dict) and item.get("id") is not None
         ],
@@ -160,6 +218,7 @@ def _context_manifest(context: ChatToolContext) -> dict[str, Any]:
         ],
         "has_artwork": context.artwork is not None,
         "has_spec": context.spec is not None,
+        "spec_summary": spec_summary,
         "has_rulebook": context.rulebook is not None,
         "focused_finding_id": context.focus_finding_id,
     }
@@ -296,26 +355,84 @@ def run_agent_turn(
 
     key = _question_key(question)
     manifest = _context_manifest(context)
-    planner_prompt = (
-        f"{CHAT_SYSTEM_PROMPT}\n\n"
-        "Select only the tools needed to answer the user's question. Use get_finding and "
-        "get_rule for findings, and always call what_if_scale for scale hypotheticals. "
-        "If the answer is outside the available context, set refusal=true and name the "
-        "missing document. Available tool names: get_finding, get_rule, search_rulebook, "
-        "get_element, what_if_scale.\n\n"
-        f"Context manifest:\n{json.dumps(manifest, sort_keys=True)}\n"
-        f"Recent conversation:\n{json.dumps(history or [], ensure_ascii=True)}\n"
-        f"User question:\n{question}"
+    cache_prefix = f"chat_{key}"
+    if getattr(provider, "mode", None) == "live":
+        sig = hashlib.sha256(
+            json.dumps(
+                {"manifest": manifest, "history": history or []},
+                sort_keys=True,
+                ensure_ascii=True,
+            ).encode("utf-8")
+        ).hexdigest()[:12]
+        cache_prefix = f"chat_{sig}_{key}"
+    # Fast path 1: deterministic what-if scale questions bypass the planner LLM call.
+    what_if_match = re.search(
+        r"\bwhat\s+if\s+(?:the\s+)?([A-Za-z0-9_]+)\s+panel\s+"
+        r"(shrinks|decreases|reduces|grows|increases|expands)\s+(?:by\s+)?([0-9]+(?:\.[0-9]+)?)\s*%",
+        question,
+        re.IGNORECASE,
     )
-    plan = provider.generate_json(
-        planner_prompt,
-        AgentPlan,
-        cache_key=f"chat_{key}_plan",
-    )
-    if plan.refusal:
+    if what_if_match and getattr(provider, "mode", None) == "live":
+        panel_name = what_if_match.group(1)
+        verb = what_if_match.group(2).lower()
+        magnitude = float(what_if_match.group(3))
+        pct = -magnitude if verb in {"shrinks", "decreases", "reduces"} else magnitude
+        plan = AgentPlan(
+            tool_calls=[
+                ToolInvocation(
+                    name="what_if_scale",
+                    arguments={"panel": panel_name, "pct": pct},
+                )
+            ]
+        )
+    # Fast path 2: when a finding is already focused and the question is not a scale/search query,
+    # skip the extra planner LLM call and fetch the focused finding directly.
+    elif context.focus_finding_id and not re.search(
+        r"\b(what\s+if|scale|shrink|grow|resize|enlarge|reduce|rulebook|search|all\s+rules)\b",
+        question,
+        re.IGNORECASE,
+    ):
+        plan = AgentPlan(
+            tool_calls=[
+                ToolInvocation(
+                    name="get_finding",
+                    arguments={"finding_id": context.focus_finding_id},
+                )
+            ]
+        )
+    else:
+        planner_prompt = (
+            f"{CHAT_SYSTEM_PROMPT}\n\n"
+            "Select only the tools needed to answer the user's question. Use get_finding and "
+            "get_rule for findings, and always call what_if_scale for scale hypotheticals. "
+            "If the answer is outside the available context, set refusal=true and name the "
+            "missing document. Available tool names: get_finding, get_rule, search_rulebook, "
+            "get_element, what_if_scale.\n\n"
+            f"Context manifest:\n{json.dumps(manifest, sort_keys=True)}\n"
+            f"Recent conversation:\n{json.dumps((history or [])[-2:], ensure_ascii=True)[-1500:]}\n"
+            f"User question:\n{question}"
+        )
+        plan = provider.generate_json(
+            planner_prompt,
+            AgentPlan,
+            cache_key=f"{cache_prefix}_plan",
+        )
+    if plan.refusal and not (
+        context.focus_finding_id
+        and re.search(r"\b(fix|fail|why|explain|review|what|how)\b", question, re.IGNORECASE)
+    ):
         return _refusal(
             question,
             plan.missing_document or "a document containing the requested information",
+        )
+    if plan.refusal and context.focus_finding_id:
+        plan = AgentPlan(
+            tool_calls=[
+                ToolInvocation(
+                    name="get_finding",
+                    arguments={"finding_id": context.focus_finding_id},
+                )
+            ]
         )
 
     tool_outputs: list[dict[str, Any]] = []
@@ -376,7 +493,8 @@ def run_agent_turn(
 
     finding_ids, extracted_rule_ids = _extract_ids(tool_outputs)
     rule_ids = list(dict.fromkeys(rule_ids + extracted_rule_ids))
-    if not finding_ids and not rule_ids and not element_ids:
+    has_what_if = any(call["name"] == "what_if_scale" for call in tool_outputs)
+    if not finding_ids and not rule_ids and not element_ids and not has_what_if:
         return _refusal(
             question,
             "a report finding or selected rulebook entry relevant to the question",
@@ -389,13 +507,13 @@ def run_agent_turn(
         "is the only source. For a what-if answer, use only measurements returned by "
         "what_if_scale.\n\n"
         f"Question:\n{question}\n"
-        f"Conversation:\n{json.dumps(history or [], ensure_ascii=True)}\n"
-        f"Tool outputs:\n{json.dumps(tool_outputs, sort_keys=True, ensure_ascii=True)}"
+        f"Conversation:\n{json.dumps(history or [], ensure_ascii=True)[-1500:]}\n"
+        f"Tool outputs:\n{_compact_tool_outputs_json(tool_outputs)}"
     )
     answer_result = provider.generate_json(
         answer_prompt,
         AgentAnswer,
-        cache_key=f"chat_{key}_answer",
+        cache_key=f"{cache_prefix}_answer",
     )
 
     has_what_if = any(call["name"] == "what_if_scale" for call in tool_outputs)
