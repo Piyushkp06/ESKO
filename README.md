@@ -1,131 +1,167 @@
-# PackGuard
+<div align="center">
 
-**AI-assisted packaging artwork compliance reviewer** with deterministic rule evaluation, evidence-grounded findings, and human-in-the-loop sign-off.
+# 🛡️ PackGuard
 
-**Live App:** [https://eskoaiforge.streamlit.app/](https://eskoaiforge.streamlit.app/)
+### Deterministic-First, AI-Assisted Packaging Artwork Compliance Reviewer
 
-PackGuard ingests packaging artwork (PDF, PNG, JPEG), extracts text, layout, nutrition, barcode, and visual elements, compares them against an approved product specification (**YAML or Excel `.xlsx`**) and regulatory/brand rulebooks, and generates auditable **HTML/JSON reports** with cropped visual evidence and annotated page overlays.
+[![Live App](https://img.shields.io/badge/Live_App-eskoaiforge.streamlit.app-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://eskoaiforge.streamlit.app/)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/Tests-Pytest_Verified-188038?style=for-the-badge&logo=pytest&logoColor=white)](#replicating-tests-benchmarks--demos)
+[![False-FAIL Rate](https://img.shields.io/badge/False--FAIL_Rate-0.00%25-0E7C86?style=for-the-badge)](#verified-benchmarks--performance)
 
-> **Important:** Built-in FDA (`us_fda_demo.yaml`) and FSSAI (`in_fssai_demo.yaml`) rulebooks are illustrative demo checks, not complete transcriptions of regulatory law. PackGuard is a review assistant—final compliance decisions remain the responsibility of qualified regulatory reviewers.
+**Zero False-FAILs · 100% Evidence-Grounded · In-Memory Vector RAG · Human-in-the-Loop Sign-Off**
 
----
+[Live Demo](https://eskoaiforge.streamlit.app/) · [Architecture](#architecture--pipeline) · [Benchmarks](#verified-benchmarks--performance) · [Quickstart](#quickstart) · [Market Rulebooks](#market-rulebooks) · [Extending](#extending-packguard)
 
-## Verified Benchmark & Test Results
-
-PackGuard is designed for **zero false-FAILs on clean packs**, **100% evidence completeness**, and **deterministic** rule execution:
-
-| Metric | Measured Result | Target | Status |
-| --- | --- | --- | --- |
-| **False-FAIL rate (overall)** | `0.00%` (clean pack FAILs: `0`) | `0` on clean pack; `<= 2%` | PASS |
-| **Defect recall** | `100.00%` | `>= 95%` | PASS |
-| **FAIL recall** | `100.00%` | `>= 85%` | PASS |
-| **FAIL precision** | `100.00%` | `>= 95%` | PASS |
-| **Review load** | `9.38%` | `<= 25%` | PASS |
-| **Evidence completeness** | `100.00%` | `100%` | PASS |
-| **Determinism** | `100%` | `100%` | PASS |
-
-- **Automated test suite (`python -m pytest`):** covers ingestion, extraction, rule engine, triage, UI state/portability, vector RAG, grounded chat, rule compiler, XLSX spec parsing, and QA checks.
-- **Evaluation suite (`python eval/run_eval.py`):** runs 16 synthetic packs (`pack_01_clean` through `pack_16_low_contrast_illustrated_ingredients`) against ground-truth expectations. *(Note: `eval/run_eval.py` evaluates the rule engine and reporting deterministically using injected extraction models rather than live OCR.)*
+</div>
 
 ---
 
-## Architecture & Pipeline
+> **Regulatory Disclaimer:** Built-in FDA (`us_fda_demo.yaml`, `us_fda_comprehensive.yaml`) and FSSAI (`in_fssai_demo.yaml`, `in_fssai_comprehensive.yaml`) rulebooks are illustrative checks, not complete transcriptions of regulatory law. PackGuard is a review assistant—final compliance sign-off remains the responsibility of qualified regulatory reviewers.
+
+---
+
+## ✨ Why PackGuard?
+
+| Traditional Manual QA | Pure LLM Wrappers | 🛡️ PackGuard (Hybrid Architecture) |
+| :--- | :--- | :--- |
+| Slow, manual cross-checks across 50+ carton details | Hallucinated failures & unreliable calorie/unit math | **Deterministic-first** math, units, barcodes & typography |
+| Missed defects when dieline guides overlap artwork | Black-box answers with no visual proof | **100% bounding-box evidence crops** & annotated overlays |
+| Alert fatigue on complex proofs | Token-limit (`HTTP 413`) crashes on large reports | **Conservative triage** (`NEEDS_REVIEW`) + **512-dim numpy RAG** |
+
+---
+
+## 🏗️ Architecture & Pipeline
 
 ```mermaid
 flowchart LR
-    A["Artwork (PDF / PNG / JPG)"] --> B["Ingest & OCR (PyMuPDF + Tesseract/Paddle)"]
-    S["Product Spec (YAML / XLSX)"] --> E["Deterministic Rule Engine"]
-    R["Rulebooks (Regulation + Supplemental YAML)"] --> E
-    B --> C["Extraction (Panels, Nutrition, Net Qty, Barcodes, Symbols)"]
-    C --> E
-    E --> T["Triage (PASS / FAIL / NEEDS_REVIEW)"]
-    T --> V["Evidence Crops & Annotated Page Overlays"]
-    V --> O["HTML & JSON Reports + Streamlit UI + Grounded Chat"]
+    subgraph IN["1 · Inputs"]
+        A["📄 Artwork<br/>PDF · PNG · JPG"]
+        S["📊 Product Spec<br/>YAML · Excel (.xlsx)"]
+        R["⚖️ Rulebooks<br/>US · INDIA YAML"]
+    end
+
+    subgraph EXT["2 · Ingest & Extraction"]
+        B["PyMuPDF Vector + 300 DPI<br/>Tesseract / PaddleOCR"]
+        C["Panel Mapping · Net Qty<br/>Nutrition · Barcodes · Symbols"]
+    end
+
+    subgraph ENG["3 · Rule Engine & Triage"]
+        E["@register_check<br/>Deterministic Engine"]
+        T["Conservative Triage<br/>PASS · FAIL · NEEDS_REVIEW"]
+    end
+
+    subgraph RAG["4 · In-Memory Vector RAG"]
+        G["RagIndex<br/>512-dim numpy TF-IDF Embeddings"]
+        Q["💬 Grounded Chat<br/>Cosine Top-K + what_if_scale"]
+    end
+
+    subgraph OUT["5 · Audit Outputs"]
+        V["🖼️ Evidence Crops &<br/>Annotated Overlays"]
+        O["📑 Self-Contained HTML / JSON<br/>Human Accept / Override"]
+    end
+
+    A --> B --> C --> E
+    S --> E
+    R --> E
+    E --> T --> V --> O
+    C --> G
+    R --> G
+    S --> G
+    T --> G
+    G -->|"Top-4 Chunks (~600 tokens)"| Q
+
+    style IN fill:#1e293b,stroke:#475569,color:#f8fafc
+    style EXT fill:#0f172a,stroke:#38bdf8,color:#f8fafc
+    style ENG fill:#0f172a,stroke:#22c55e,color:#f8fafc
+    style RAG fill:#0f172a,stroke:#a855f7,color:#f8fafc
+    style OUT fill:#0f172a,stroke:#f59e0b,color:#f8fafc
 ```
 
-### Core Design Principles
-1. **Spec-vs-Artwork Separation:** Expected values (net quantity, ingredients, allergens, GTIN, nutrition, allowed claims) come from an explicit product spec—never guessed from the artwork.
-2. **Deterministic First, LLM Where Needed:** Numeric math, unit conversions, barcode check digits, cross-panel consistency, and text height checks are 100% deterministic. LLMs (Groq) are isolated behind a provider abstraction (`mock`, `cache`, `live`) for visual symbol detection, absence verification, subjective claim review, and grounded Q&A.
-3. **Conservative Triage:** Missing or low-confidence extractions downgrade to `NEEDS_REVIEW` rather than emitting false `FAIL`s.
-4. **In-Memory Vector RAG for Grounded Chat (`packguard/chat/rag.py`):** Indexes regulation rules, artwork panel text, report findings, and product specs into 512-dim TF-IDF + character-trigram hashed `numpy` embeddings (`RagIndex`) and retrieves only the top-K cosine-similar chunks (`top_k=4`, `max_chars=1800`)—keeping Groq prompts compact (~5–20 ms local retrieval, zero external embedding API calls, and preventing `HTTP 413` token-limit errors).
-5. **Lossless Image & OCR Caching:** Page images are decoded once per page for PDF glyph measurement (`pdf_loader.py`) and evidence cropping (`html_report.py` / `crops.py`), and `absence.py` skips redundant 2× upscaling on already high-resolution (`>= 3500 px`) 300-DPI pages—cutting local CPU processing on a 97-MP carton PDF from ~115s to **42.22s** (`load_pdf`: 47.84s → 7.49s, `write_report`: 29.03s → 9.15s, `triage`: 23.96s → 10.14s) with identical output quality.
-6. **Verbatim Citation Enforcement:** The Rule Compiler rejects candidate rules whose source quote does not appear verbatim in the source regulation document.
+### Core Engineering Pillars
+1. **Spec-vs-Artwork Separation:** Expected values (`net_quantity`, `ingredients`, `allergens`, `nutrition_per_100`, `gtin`, `allowed_claims`) come strictly from an explicit **YAML** or **Excel (`.xlsx`)** spec—never guessed from the artwork.
+2. **Deterministic First, LLM Where Needed:** Macro-to-calorie arithmetic, unit conversions, EAN-13/UPC-A check digits, cross-panel consistency, and x-height typography run deterministically. Groq LLMs handle visual symbol/absence checks, subjective claim review, and grounded Q&A.
+3. **In-Memory Vector RAG (`packguard/chat/rag.py`):** Embeds artwork panels, regulation rules, findings, and product specs into **512-dim TF-IDF + character-trigram `numpy` vectors**, retrieving only the top-K cosine-similar chunks (`top_k=4`, `max_chars=1800`) in ~5–20 ms—preventing `HTTP 413` token-limit errors with zero external embedding APIs.
+4. **Conservative Triage:** Ambiguous or low-confidence extractions route to `NEEDS_REVIEW` with cropped visual evidence rather than emitting false `FAIL`s.
+5. **Verbatim Citation Enforcement:** The Rule Compiler rejects candidate rules whose source quote does not appear verbatim in the regulation source chunk.
 
 ---
 
-## Repository Structure
+## 📊 Verified Benchmarks & Performance
 
-```text
-packguard/
-├── cli.py                 # CLI entrypoint (`packguard run ...`)
-├── config.py              # Environment & Settings loader (.env)
-├── models.py              # Pydantic schemas (ArtworkModel, ProductSpec, Rule, Finding)
-├── specs.py               # Product spec loader (YAML + key-value/tabular/multi-section XLSX)
-├── ingest/                # PDF vector text, page rendering, raster scaling, OCR adapters
-├── extract/               # Panel mapping, field/nutrition/quantity/barcode/symbol extraction
-├── engine/                # Rule runner, triage logic, and pluggable check registry
-│   └── checks/            # @register_check handlers (required_text, spec_match, claim_gate, etc.)
-├── rules/                 # Rulebook YAML loader, merger, and PDF/DOCX/MD rule compiler
-├── evidence/              # Bounding-box crops and annotated page overlays
-├── report/                # Jinja2 HTML (self-contained) & JSON report builders
-├── llm/                   # Provider interface, GroqAdapter, cache/mock/live modes
-├── chat/                  # Vector RAG (`rag.py`), grounded finding Q&A (`agent.py`), and `what_if_scale` tools
-├── evaluation/            # Benchmark runner and metric calculations
-└── ui/                    # Streamlit web app (`app.py`) and run-state service (`service.py`)
-data/
-├── rulebooks/             # Comprehensive & demo US FDA (`us_fda_comprehensive.yaml`) and India FSSAI (`in_fssai_comprehensive.yaml`) rulebooks
-├── specs/                 # Built-in sample YAML specs (Oat Drink demo & test cases)
-└── llm_mock/              # Offline mock fixtures
-eval/                      # 16-pack benchmark runner (`run_eval.py`)
-tools/                     # End-to-end demo runner (`run_demo.py`)
-tests/                     # Pytest test suite
-```
+### 1. Engine & Triage Regression (`eval/run_eval.py` — 16 Synthetic Packs)
+> Evaluates `pack_01_clean` through `pack_16_low_contrast_illustrated_ingredients` deterministically using injected extraction models to isolate rule-engine, math, triage, and evidence accuracy independently of OCR noise.
+
+| Metric | Measured Result | Target | Status |
+| :--- | :--- | :--- | :---: |
+| **False-FAIL rate (overall)** | **`0.00%`** (`0` FAILs on clean pack) | `0` clean; `<= 2%` | ✅ PASS |
+| **Defect recall** | **`100.00%`** | `>= 95%` | ✅ PASS |
+| **FAIL recall** | **`100.00%`** | `>= 85%` | ✅ PASS |
+| **FAIL precision** | **`100.00%`** | `>= 95%` | ✅ PASS |
+| **Review load** | **`9.38%`** | `<= 25%` | ✅ PASS |
+| **Evidence completeness** | **`100.00%`** | `100%` | ✅ PASS |
+| **Determinism** | **`100%`** | `100%` | ✅ PASS |
+
+### 2. Lossless Pipeline Speedups (`DancingFish_Granola_Berry_US_Carton` · 97-MP 300-DPI PDF)
+> Single-pass in-memory page image caching and smart 2× upscaling (`< 3500 px`) eliminate redundant PNG decodes with **100% identical** output quality.
+
+| Pipeline Stage | Before | After | Speedup |
+| :--- | :---: | :---: | :---: |
+| **PDF Ingestion (`load_pdf`)** | `47.84s` | **`7.49s`** | **6.4× faster** |
+| **Report Cropping (`write_report`)** | `29.03s` | **`9.15s`** | **3.1× faster** |
+| **Triage & Absence (`verify_absence`)** | `23.96s` | **`10.14s`** | **2.3× faster** |
+| **Total Local CPU Pipeline** | `~115s` | **`42.22s`** | **~2.7× faster** |
 
 ---
 
-## Quickstart (Local Setup)
+## 🚀 Quickstart
 
-### 1. Prerequisites
+### Prerequisites
 - **Python 3.11** (`>=3.11,<3.12`)
-- **Tesseract OCR** (for raster images or scanned PDFs without vector text; PDFs with embedded text work out of the box):
-  - **Windows:** `winget install --id UB-Mannheim.TesseractOCR --exact` (auto-detected at `C:\Program Files\Tesseract-OCR\tesseract.exe`)
+- **Tesseract OCR** (for raster images or scanned PDFs without vector text):
+  - **Windows:** `winget install --id UB-Mannheim.TesseractOCR --exact` *(auto-detected at `C:\Program Files\Tesseract-OCR\tesseract.exe`)*
   - **Ubuntu/Debian:** `sudo apt-get install tesseract-ocr`
   - **macOS:** `brew install tesseract`
 
-### 2. Install
+### Local Installation
 ```powershell
+git clone https://github.com/Piyushkp06/ESKO.git
+cd ESKO
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-### 3. Configure Environment (Optional for `live` Groq Mode)
-Copy `.env.example` to `.env` and add your Groq API key if using `live` mode:
+Configure `.env` (copy from `.env.example` and add your Groq API key for live mode):
 ```env
 LLM_PROVIDER=groq
-LLM_MODE=cache
 GROQ_API_KEY=gsk_your_key_here
 GROQ_MODEL=openai/gpt-oss-20b
 GROQ_VISION_MODEL=qwen/qwen3.8-27b
 ```
-> **Note:** `mock` and `cache` modes work completely offline without any API key.
+> `mock` and `cache` CLI/test modes run completely offline without an API key.
 
 ---
 
-## Usage
+## 🖥️ Usage
 
 ### Option A: Streamlit Web App
-Use the hosted app at **[https://eskoaiforge.streamlit.app/](https://eskoaiforge.streamlit.app/)** or run it locally:
+Try the hosted app at **[https://eskoaiforge.streamlit.app/](https://eskoaiforge.streamlit.app/)** or launch locally:
 
 ```powershell
 streamlit run packguard/ui/app.py
 ```
-Open `http://localhost:8501` and configure the sidebar:
+
 1. **Upload artwork:** PDF, PNG, or JPG proof.
-2. **Upload product spec (YAML or XLSX):** Upload a verified `.yaml`, `.yml`, or `.xlsx` product specification.
-3. **Regulation:** Select **INDIA Regulation** (`in_fssai_comprehensive.yaml`, 13 rules) or **US Regulation** (`us_fda_comprehensive.yaml`, 11 rules).
-4. Click **Run** and track the live `%` progress bar to inspect the readiness banner (`READY`, `READY_PENDING_REVIEW`, `NOT_READY`), KPI cards, findings, cropped evidence, annotated artwork viewer, rulebook coverage, and grounded chat.
+2. **Upload product spec (YAML or XLSX):** Upload a verified `.yaml`, `.yml`, or `.xlsx` specification.
+3. **Regulation:** Choose **INDIA Regulation** (`in_fssai_comprehensive.yaml`, 13 rules) or **US Regulation** (`us_fda_comprehensive.yaml`, 11 rules).
+4. Click **Run** and watch the `%` progress bar to inspect:
+   - **Summary:** Readiness banner (`READY`, `READY — PENDING REVIEW`, `NOT READY`), 4 KPI cards, blocking/review lists, and HTML/JSON/PNG exports.
+   - **Findings:** Observed vs. Required JSON, verbatim rule citations, cropped evidence, and Accept/Override audit forms.
+   - **Artwork viewer:** Interactive page overlays with finding highlights.
+   - **Rulebook:** Coverage table, threshold tuning, and verbatim-citation Rule Compiler.
+   - **Chat:** Per-finding isolated threads powered by `RagIndex` + `what_if_scale`.
 
 ### Option B: Command-Line Interface (`packguard`)
 ```powershell
@@ -136,16 +172,40 @@ packguard run `
   --llm-mode mock `
   --out .\runs\cli_check
 ```
-Outputs `report.html`, `report.json`, `annotated/page_*.png`, and `evidence/*.png`, and prints JSON summary counts to stdout.
 
 ---
 
-## Product Specification Formats (`YAML` & `XLSX`)
+## ⚖️ Market Rulebooks
 
-Required `ProductSpec` fields: `sku`, `name`, `market`, `category`, `net_quantity`.  
-Optional fields: `ingredients`, `allergens`, `nutrition_per_100`, `serving_size`, `gtin`, `fssai_license`, `allowed_claims`.
+<details>
+<summary><b>Click to expand US Regulation (11 Rules) & INDIA Regulation (13 Rules)</b></summary>
 
-### YAML Example
+| US Regulation (`us_fda_comprehensive.yaml`) | INDIA Regulation (`in_fssai_comprehensive.yaml`) |
+| :--- | :--- |
+| `R-US-001` Nutrition Facts panel is present | `R-IN-001` FSSAI licence number beneath logo |
+| `R-US-002` Net quantity matches approved spec | `R-IN-002` Green vegetarian mark on front PDP |
+| `R-US-003` Ingredient list is present | `R-IN-003` Minimum text height by PDP area |
+| `R-US-004` Allergens declared & consistent | `R-IN-004` Net quantity & lower-third PDP zone |
+| `R-US-005` Nutrition values match approved spec | `R-IN-005` Allergen emphasis & Contains statement |
+| `R-US-006` Nutrition calorie arithmetic consistent | `R-IN-006` Nutrition values match approved spec |
+| `R-US-007` Sugar-free / no-added-sugar claim gate | `R-IN-007` Nutrition calorie arithmetic consistent |
+| `R-US-008` Cross-panel net quantity consistency | `R-IN-008` Sugar-free claim threshold (`<= 0.5 g/100g`) |
+| `R-US-009` Unsubstantiated claims human review | `R-IN-009` Cross-panel net quantity consistency |
+| `R-US-010` Barcode check digit & GTIN match | `R-IN-010` Ingredient list is present |
+| `R-US-011` Minimum text height by PDP area | `R-BR-001`–`003` Claims, Brand colour & Barcode |
+
+</details>
+
+---
+
+## 📋 Product Specification Formats (`YAML` & `XLSX`)
+
+<details>
+<summary><b>Click to expand YAML schema & supported Excel (.xlsx) layouts</b></summary>
+
+**Required fields:** `sku`, `name`, `market`, `category`, `net_quantity`  
+**Optional fields:** `ingredients`, `allergens`, `nutrition_per_100`, `serving_size`, `gtin`, `fssai_license`, `allowed_claims`
+
 ```yaml
 sku: SAMPLE-001
 name: Granola Berry Crunch
@@ -165,63 +225,84 @@ gtin: "120000000036"
 allowed_claims: [USDA Organic, No Added Sugar, GMO Free]
 ```
 
-### Excel (`.xlsx`) Support
-`packguard/specs.py` supports three common `.xlsx` layouts:
+**Supported `.xlsx` Layouts (`packguard/specs.py`):**
 - **2-column Key-Value sheets** (`Field` / `Value`, or `Observed` / `Expected`).
-- **Tabular sheets** (header row + data row, including split columns like `net_quantity_value` and `net_quantity_unit`).
-- **Multi-section Label Specification sheets** (side-by-side field pairs such as `Label Identifier`, `Product Name`, `Country of Market`, `Package Size / Net Weight`, `UPC / Barcode`, `Ingredient List`, `Allergen Information`, `Front/Back Panel Claims & Certifications`, plus an embedded `Nutrient Composition` table with a `100g` or `1000g` column or a separate `Nutrition` sheet).
+- **Tabular sheets** (header row + data row, including split `net_quantity_value` / `net_quantity_unit`).
+- **Multi-section Label Sheets** (side-by-side field pairs like `Label Identifier`, `Product Name`, `Country of Market`, `Package Size / Net Weight`, `UPC / Barcode`, `Ingredient List`, `Allergen Information`, `Claims`, plus embedded `Nutrient Composition` `100g` / `1000g` tables or a `Nutrition` sheet).
+
+</details>
 
 ---
 
-## Deploying to Streamlit Community Cloud
+## 📁 Repository Structure
 
-1. Push the repository to GitHub (includes `packages.txt` with `tesseract-ocr` for Linux container support).
-2. In Streamlit Cloud, set the main file path to `packguard/ui/app.py`.
-3. Add your secrets in **App Settings → Secrets** as top-level TOML (no extra inner quotes):
+```text
+packguard/
+├── cli.py                 # CLI entrypoint (`packguard run ...`)
+├── config.py              # Environment & Settings loader (.env)
+├── models.py              # Pydantic v2 schemas (ArtworkModel, ProductSpec, Rule, Finding)
+├── specs.py               # YAML + multi-layout Excel (.xlsx) product spec parser
+├── ingest/                # PDF vector text, 300-DPI rendering, raster scaling, OCR adapters
+├── extract/               # Panel mapping, field/nutrition/quantity/barcode/symbol extraction
+├── engine/                # Rule runner, conservative triage, and @register_check handlers
+├── rules/                 # Rulebook YAML loader, merger, and verbatim-citation compiler
+├── evidence/              # Padded evidence crops, explanations, and annotated page overlays
+├── report/                # Self-contained Jinja2 HTML & JSON report builders
+├── llm/                   # Provider interface, GroqAdapter, and mock/cache/live modes
+├── chat/                  # 512-dim numpy Vector RAG (`rag.py`), agent (`agent.py`), & tools
+├── evaluation/            # 16-pack benchmark runner & metric evaluators
+└── ui/                    # Streamlit web app (`app.py`) & portable run-state service (`service.py`)
+data/
+├── rulebooks/             # Comprehensive & demo US FDA and India FSSAI rulebooks
+├── specs/                 # Sample YAML specs
+└── llm_mock/              # Offline mock fixtures
+eval/                      # Evaluation benchmark (`run_eval.py`)
+tools/                     # End-to-end demo (`run_demo.py`) & synthetic pack generator
+tests/                     # Pytest test suite
+```
+
+---
+
+## ☁️ Deploying to Streamlit Community Cloud
+
+1. Push the repository to GitHub (includes `packages.txt` with `tesseract-ocr`).
+2. Set the main file path to `packguard/ui/app.py`.
+3. Add top-level TOML secrets in **App Settings → Secrets**:
    ```toml
    GROQ_API_KEY = "gsk_your_actual_key_here"
-   LLM_MODE = "live"
    ```
 
 ---
 
-## Replicating Tests, Benchmarks, & Demos
-
-Run all verification commands from the repository root:
+## 🧪 Replicating Tests, Benchmarks, & Demos
 
 ```powershell
-# 1. Full unit & integration test suite
+# Full unit & integration test suite
 python -m pytest
 
-# 2. 16-pack deterministic evaluation benchmark
+# 16-pack deterministic evaluation benchmark
 python eval/run_eval.py
 
-# 3. End-to-end demo (eval + cached chat + rule compiler)
+# End-to-end demo (eval + cached chat + rule compiler)
 python tools/run_demo.py
 ```
 
 ---
 
-## Extending PackGuard
+## 🧩 Extending PackGuard
 
-### Adding a New Check Type
-1. Create a handler in `packguard/engine/checks/<check_name>.py` and decorate it with `@register_check("<check_name>")`.
-2. Accept `(rule: Rule, artwork: ArtworkModel, spec: ProductSpec, provider: LLMProvider | None = None)`.
-3. Return a `CheckResult` with `verdict` (`pass`, `fail`, `needs_review`), `reason_codes`, `observed`, `expected`, and `evidence`.
-4. Add unit tests in `tests/`.
+1. Create a handler in `packguard/engine/checks/<check_name>.py` decorated with `@register_check("<check_name>")`.
+2. Accept `(rule: Rule, artwork: ArtworkModel, spec: ProductSpec, provider: LLMProvider | None = None)` and return a `CheckResult`.
+3. Add focused unit tests in `tests/`.
 
-### Compiling Rules from Regulation Documents
-Use the **Rulebook** tab in the UI to upload a PDF, DOCX, Markdown, or TXT regulation document, extract candidate rules, edit/approve them, and save them into `runs/compiled/` as supplemental YAML rulebooks.
-
----
-
-## Configuration Reference
+<details>
+<summary><b>Configuration Environment Variables</b></summary>
 
 | Variable | Purpose | Default |
-| --- | --- | --- |
-| `LLM_MODE` | Default provider mode: `mock`, `cache`, or `live` | `cache` |
+| :--- | :--- | :--- |
+| `LLM_MODE` | Default CLI mode: `mock`, `cache`, or `live` | `cache` |
 | `LLM_PROVIDER` | Provider used by Live mode | `groq` |
-| `GROQ_API_KEY` | Groq API credential (also checks `LLM_API_KEY` and `st.secrets`) | Unset |
+| `GROQ_API_KEY` | Groq credential (also checks `LLM_API_KEY` and `st.secrets`) | Unset |
 | `GROQ_MODEL` | Groq text model | `openai/gpt-oss-20b` |
 | `GROQ_VISION_MODEL` | Groq vision model | `qwen/qwen3.8-27b` |
 | `LLM_CACHE_DIR` | Directory for cached JSON LLM responses | `runs/llm_cache` |
@@ -230,4 +311,10 @@ Use the **Rulebook** tab in the UI to upload a PDF, DOCX, Markdown, or TXT regul
 | `OCR_MIN_CONF` | Minimum OCR confidence threshold | `0.85` |
 | `RENDER_DPI` | PDF rasterization resolution | `300` |
 
-For architectural decisions and project history, see [DECISIONS.md](DECISIONS.md), [DEMO.md](DEMO.md), and [TODO.md](TODO.md).
+</details>
+
+---
+
+<div align="center">
+<sub>Architectural decisions and history: <a href="DECISIONS.md">DECISIONS.md</a> · <a href="DEMO.md">DEMO.md</a> · <a href="TODO.md">TODO.md</a></sub>
+</div>
