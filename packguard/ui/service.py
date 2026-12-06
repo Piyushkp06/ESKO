@@ -22,7 +22,13 @@ from packguard.extract.text_blocks import extract_text_blocks
 from packguard.ingest.image_loader import load_image
 from packguard.ingest.pdf_loader import load_pdf
 from packguard.llm.factory import create_provider
-from packguard.llm.provider import CacheMissError, LLMProvider, ProviderMode
+from packguard.llm.provider import (
+    CacheMissError,
+    LLMProvider,
+    ProviderMode,
+    ProviderRateLimitError,
+    ProviderTimeoutError,
+)
 from packguard.models import ArtworkModel, ProductSpec, Rule
 from packguard.report.html_report import update_report_human_decisions, write_report
 from packguard.rules.schema import Rulebook
@@ -126,7 +132,7 @@ def _triage_result(
                 panel_bbox=panel,
                 engine=settings.ocr_engine,
             )
-        except CacheMissError:
+        except (CacheMissError, ProviderRateLimitError, ProviderTimeoutError):
             absence_status = "unverified"
             result.reason_codes.append("VISUAL_EXTRACTION_UNAVAILABLE")
         else:

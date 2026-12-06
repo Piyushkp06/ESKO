@@ -10,7 +10,12 @@ from pydantic import BaseModel, Field
 
 from packguard.extract.barcode import BarcodeDecodeError, decode_barcode
 from packguard.llm.prompts import PANEL_ELEMENT_EXTRACTION_PROMPT
-from packguard.llm.provider import CacheMissError, LLMProvider
+from packguard.llm.provider import (
+    CacheMissError,
+    LLMProvider,
+    ProviderRateLimitError,
+    ProviderTimeoutError,
+)
 from packguard.models import ArtworkModel, BBox, BarcodeResult, PageInfo, VisualElement
 
 
@@ -212,7 +217,7 @@ def detect_symbols(
                 cache_key=f"{cache_prefix}_symbols_page_{page_index}",
                 image_paths=[page.image_path],
             )
-        except CacheMissError:
+        except (CacheMissError, ProviderRateLimitError, ProviderTimeoutError):
             response = VLMPageResponse()
             pages[page_index - 1] = page.model_copy(
                 update={
