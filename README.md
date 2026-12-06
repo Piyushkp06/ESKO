@@ -24,7 +24,7 @@ PackGuard is designed for **zero false-FAILs on clean packs**, **100% evidence c
 | **Evidence completeness** | `100.00%` | `100%` | PASS |
 | **Determinism** | `100%` | `100%` | PASS |
 
-- **Automated test suite (`python -m pytest`):** covers ingestion, extraction, rule engine, triage, UI state/portability, grounded chat, rule compiler, XLSX spec parsing, and QA checks.
+- **Automated test suite (`python -m pytest`):** covers ingestion, extraction, rule engine, triage, UI state/portability, vector RAG, grounded chat, rule compiler, XLSX spec parsing, and QA checks.
 - **Evaluation suite (`python eval/run_eval.py`):** runs 16 synthetic packs (`pack_01_clean` through `pack_16_low_contrast_illustrated_ingredients`) against ground-truth expectations. *(Note: `eval/run_eval.py` evaluates the rule engine and reporting deterministically using injected extraction models rather than live OCR.)*
 
 ---
@@ -47,7 +47,9 @@ flowchart LR
 1. **Spec-vs-Artwork Separation:** Expected values (net quantity, ingredients, allergens, GTIN, nutrition, allowed claims) come from an explicit product spec—never guessed from the artwork.
 2. **Deterministic First, LLM Where Needed:** Numeric math, unit conversions, barcode check digits, cross-panel consistency, and text height checks are 100% deterministic. LLMs (Groq) are isolated behind a provider abstraction (`mock`, `cache`, `live`) for visual symbol detection, absence verification, subjective claim review, and grounded Q&A.
 3. **Conservative Triage:** Missing or low-confidence extractions downgrade to `NEEDS_REVIEW` rather than emitting false `FAIL`s.
-4. **Verbatim Citation Enforcement:** The Rule Compiler rejects candidate rules whose source quote does not appear verbatim in the source regulation document.
+4. **In-Memory Vector RAG for Grounded Chat (`packguard/chat/rag.py`):** Indexes regulation rules, artwork panel text, report findings, and product specs into 512-dim TF-IDF + character-trigram hashed `numpy` embeddings (`RagIndex`) and retrieves only the top-K cosine-similar chunks (`top_k=4`, `max_chars=1800`)—keeping Groq prompts compact (~5–20 ms local retrieval, zero external embedding API calls, and preventing `HTTP 413` token-limit errors).
+5. **Lossless Image & OCR Caching:** Page images are decoded once per page for PDF glyph measurement (`pdf_loader.py`) and evidence cropping (`html_report.py` / `crops.py`), and `absence.py` skips redundant 2× upscaling on already high-resolution (`>= 3500 px`) 300-DPI pages—cutting local CPU processing on a 97-MP carton PDF from ~115s to **42.22s** (`load_pdf`: 47.84s → 7.49s, `write_report`: 29.03s → 9.15s, `triage`: 23.96s → 10.14s) with identical output quality.
+6. **Verbatim Citation Enforcement:** The Rule Compiler rejects candidate rules whose source quote does not appear verbatim in the source regulation document.
 
 ---
 
@@ -67,11 +69,11 @@ packguard/
 ├── evidence/              # Bounding-box crops and annotated page overlays
 ├── report/                # Jinja2 HTML (self-contained) & JSON report builders
 ├── llm/                   # Provider interface, GroqAdapter, cache/mock/live modes
-├── chat/                  # Grounded finding Q&A and what-if scaling tools
+├── chat/                  # Vector RAG (`rag.py`), grounded finding Q&A (`agent.py`), and `what_if_scale` tools
 ├── evaluation/            # Benchmark runner and metric calculations
 └── ui/                    # Streamlit web app (`app.py`) and run-state service (`service.py`)
 data/
-├── rulebooks/             # Illustrative US FDA, India FSSAI, and company brand rulebooks
+├── rulebooks/             # Comprehensive & demo US FDA (`us_fda_comprehensive.yaml`) and India FSSAI (`in_fssai_comprehensive.yaml`) rulebooks
 ├── specs/                 # Built-in sample YAML specs (Oat Drink demo & test cases)
 └── llm_mock/              # Offline mock fixtures
 eval/                      # 16-pack benchmark runner (`run_eval.py`)
