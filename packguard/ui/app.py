@@ -756,7 +756,7 @@ def _render_chat(state: AnalysisState) -> None:
         key=f"chat-focus-{state.run_dir.name}",
     )
     focused_id = None if selected_focus == "__all__" else selected_focus
-    history_key = f"chat-history-{state.run_dir.name}"
+    history_key = f"chat-history-{state.run_dir.name}-{selected_focus}"
     messages = st.session_state.setdefault(history_key, [])
     chat_container = st.container()
     with chat_container:

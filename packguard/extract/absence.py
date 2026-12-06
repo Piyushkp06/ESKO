@@ -74,10 +74,11 @@ def _upscaled_region(image_path: Path, panel_bbox: BBox | None, output: Path) ->
             )
         if image.width <= 0 or image.height <= 0:
             raise ValueError("Absence verification crop is empty")
-        image.resize((image.width * 2, image.height * 2), Image.Resampling.LANCZOS).save(
-            output,
-            format="PNG",
-        )
+        if max(image.width, image.height) < 3500:
+            image = image.resize(
+                (image.width * 2, image.height * 2), Image.Resampling.LANCZOS
+            )
+        image.save(output, format="PNG")
 
 
 def verify_absence(

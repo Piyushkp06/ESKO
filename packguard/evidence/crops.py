@@ -14,14 +14,18 @@ def create_padded_crop(
     *,
     padding_ratio: float = 0.12,
     minimum_padding_px: int = 12,
+    source_image: Image.Image | None = None,
 ) -> Path:
-    image_path = Path(page.image_path)
-    if not image_path.is_file():
-        raise FileNotFoundError(f"Evidence page image not found: {image_path}")
     output = Path(output_path)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with Image.open(image_path) as source:
-        image = source.convert("RGB")
+    if source_image is not None:
+        image = source_image if source_image.mode == "RGB" else source_image.convert("RGB")
+    else:
+        image_path = Path(page.image_path)
+        if not image_path.is_file():
+            raise FileNotFoundError(f"Evidence page image not found: {image_path}")
+        with Image.open(image_path) as source:
+            image = source.convert("RGB")
     width, height = image.size
     left = round(bbox.x0 * width)
     top = round(bbox.y0 * height)

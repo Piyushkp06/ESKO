@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from PIL import Image
 
 from packguard.engine.checks._common import get_text_blocks
 from packguard.engine.registry import CheckResult
@@ -251,78 +252,94 @@ def write_report(
     evidence_dir = output / "evidence"
     evidence_dir.mkdir(parents=True, exist_ok=True)
     page_by_number = {index: page for index, page in enumerate(artwork.pages, start=1)}
+    page_images: dict[int, Image.Image] = {}
     findings: list[dict[str, Any]] = []
     coverage: list[dict[str, Any]] = []
 
-    for check_result, rule, triage_result in results:
-        if triage_result is None:
+    try:
+        for check_result, rule, triage_result in results:
+            if triage_result is None:
+                coverage.append(
+                    {
+                        "rule_id": rule.id,
+                        "title": rule.title,
+                        "category": rule.category,
+                        "verdict": check_result.verdict,
+                        "finding_id": None,
+                        "skipped_reason": check_result.skipped_reason,
+                    }
+                )
+                continue
+
+            finding_id = f"F-{len(findings) + 1:04d}-{rule.id}"
+            evidence: list[dict[str, Any]] = []
+            for evidence_number, (bbox, label) in enumerate(
+                _evidence_boxes(artwork, check_result, rule),
+                start=1,
+            ):
+                page = page_by_number.get(bbox.page)
+                if page is None:
+                    raise ValueError(f"{rule.id}: evidence references missing page {bbox.page}")
+                if bbox.page not in page_images:
+                    img_path = Path(page.image_path)
+                    if not img_path.is_file():
+                        raise FileNotFoundError(f"Evidence page image not found: {img_path}")
+                    with Image.open(img_path) as src_img:
+                        page_images[bbox.page] = src_img.convert("RGB")
+                relative_path = Path("evidence") / f"{finding_id}_{evidence_number}.png"
+                create_padded_crop(
+                    page,
+                    bbox,
+                    output / relative_path,
+                    source_image=page_images[bbox.page],
+                )
+                evidence.append(
+                    {
+                        "bbox": bbox.model_dump(),
+                        "crop_path": relative_path.as_posix(),
+                        "label": label,
+                    }
+                )
+            why, fix = explain_finding(
+                rule,
+                check_result,
+                spec,
+                provider=provider,
+                polish=polish_explanations,
+            )
+            result_data = check_result.model_dump(mode="json")
+            finding = {
+                "id": finding_id,
+                "rule_id": rule.id,
+                "title": rule.title,
+                "category": rule.category,
+                "severity": rule.severity,
+                "verdict": triage_result.verdict.value,
+                "confidence": triage_result.confidence,
+                "reason_codes": triage_result.reason_codes,
+                "bbox": evidence[0]["bbox"],
+                "panel": _panel_for_bbox(artwork, evidence[0]["bbox"]),
+                "observed": result_data["observed"],
+                "expected": result_data["expected"],
+                "rule_citation": rule.source.model_dump(),
+                "evidence": evidence,
+                "explanation": why,
+                "fix": fix,
+            }
+            findings.append(finding)
             coverage.append(
                 {
                     "rule_id": rule.id,
                     "title": rule.title,
                     "category": rule.category,
-                    "verdict": check_result.verdict,
-                    "finding_id": None,
-                    "skipped_reason": check_result.skipped_reason,
+                    "verdict": finding["verdict"],
+                    "finding_id": finding_id,
+                    "skipped_reason": None,
                 }
             )
-            continue
-
-        finding_id = f"F-{len(findings) + 1:04d}-{rule.id}"
-        evidence: list[dict[str, Any]] = []
-        for evidence_number, (bbox, label) in enumerate(
-            _evidence_boxes(artwork, check_result, rule),
-            start=1,
-        ):
-            page = page_by_number.get(bbox.page)
-            if page is None:
-                raise ValueError(f"{rule.id}: evidence references missing page {bbox.page}")
-            relative_path = Path("evidence") / f"{finding_id}_{evidence_number}.png"
-            create_padded_crop(page, bbox, output / relative_path)
-            evidence.append(
-                {
-                    "bbox": bbox.model_dump(),
-                    "crop_path": relative_path.as_posix(),
-                    "label": label,
-                }
-            )
-        why, fix = explain_finding(
-            rule,
-            check_result,
-            spec,
-            provider=provider,
-            polish=polish_explanations,
-        )
-        result_data = check_result.model_dump(mode="json")
-        finding = {
-            "id": finding_id,
-            "rule_id": rule.id,
-            "title": rule.title,
-            "category": rule.category,
-            "severity": rule.severity,
-            "verdict": triage_result.verdict.value,
-            "confidence": triage_result.confidence,
-            "reason_codes": triage_result.reason_codes,
-            "bbox": evidence[0]["bbox"],
-            "panel": _panel_for_bbox(artwork, evidence[0]["bbox"]),
-            "observed": result_data["observed"],
-            "expected": result_data["expected"],
-            "rule_citation": rule.source.model_dump(),
-            "evidence": evidence,
-            "explanation": why,
-            "fix": fix,
-        }
-        findings.append(finding)
-        coverage.append(
-            {
-                "rule_id": rule.id,
-                "title": rule.title,
-                "category": rule.category,
-                "verdict": finding["verdict"],
-                "finding_id": finding_id,
-                "skipped_reason": None,
-            }
-        )
+    finally:
+        for cached_img in page_images.values():
+            cached_img.close()
 
     severity_order = {
         "legal_mandatory": 0,
