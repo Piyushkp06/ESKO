@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 import fitz
+from PIL import Image
 
 from packguard.extract.text_blocks import (
     group_vector_spans,
@@ -91,49 +92,51 @@ def _vector_text_blocks(
     raw_page = page.get_text("rawdict")
     if not isinstance(raw_page, dict):
         raise TypeError("PyMuPDF did not return structured raw text")
-    for block in raw_page["blocks"]:
-        if block.get("type") != 0:
-            continue
-        for line in block.get("lines", []):
-            for span in line.get("spans", []):
-                text = "".join(char["c"] for char in span.get("chars", []))
-                if not text.strip():
-                    continue
-                bbox = _normalized_bbox(
-                    tuple(span["bbox"]), page_number, box, rotation
-                )
-                char_boxes = [
-                    (
-                        char["c"],
-                        _normalized_bbox(
-                            tuple(char["bbox"]), page_number, box, rotation
-                        ),
+    with Image.open(page_image) as source_image:
+        rgb_image = source_image.convert("RGB")
+        for block in raw_page["blocks"]:
+            if block.get("type") != 0:
+                continue
+            for line in block.get("lines", []):
+                for span in line.get("spans", []):
+                    text = "".join(char["c"] for char in span.get("chars", []))
+                    if not text.strip():
+                        continue
+                    bbox = _normalized_bbox(
+                        tuple(span["bbox"]), page_number, box, rotation
                     )
-                    for char in span.get("chars", [])
-                ]
-                x_height_mm, cap_height_mm = measure_vector_glyph_heights(
-                    page_image,
-                    char_boxes,
-                    image_width=image_width,
-                    image_height=image_height,
-                    mm_per_px_y=mm_per_px_y,
-                )
-                result.append(
-                    TextBlock(
-                        id=f"T-{page_number:04d}-{len(result) + 1:04d}",
-                        text=text,
-                        bbox=bbox,
-                        font_size_pt=float(span["size"]),
-                        font_name=str(span["font"]),
-                        x_height_mm=x_height_mm,
-                        cap_height_mm=cap_height_mm,
-                        height_method="pixel_measure",
-                        bold=bool(int(span.get("flags", 0)) & 16),
-                        color_rgb=_rgb_from_integer(int(span.get("color", 0))),
-                        confidence=1.0,
-                        source="vector",
+                    char_boxes = [
+                        (
+                            char["c"],
+                            _normalized_bbox(
+                                tuple(char["bbox"]), page_number, box, rotation
+                            ),
+                        )
+                        for char in span.get("chars", [])
+                    ]
+                    x_height_mm, cap_height_mm = measure_vector_glyph_heights(
+                        rgb_image,
+                        char_boxes,
+                        image_width=image_width,
+                        image_height=image_height,
+                        mm_per_px_y=mm_per_px_y,
                     )
-                )
+                    result.append(
+                        TextBlock(
+                            id=f"T-{page_number:04d}-{len(result) + 1:04d}",
+                            text=text,
+                            bbox=bbox,
+                            font_size_pt=float(span["size"]),
+                            font_name=str(span["font"]),
+                            x_height_mm=x_height_mm,
+                            cap_height_mm=cap_height_mm,
+                            height_method="pixel_measure",
+                            bold=bool(int(span.get("flags", 0)) & 16),
+                            color_rgb=_rgb_from_integer(int(span.get("color", 0))),
+                            confidence=1.0,
+                            source="vector",
+                        )
+                    )
     return result
 
 

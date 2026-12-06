@@ -54,7 +54,7 @@ def _measure_character(
 
 
 def measure_vector_glyph_heights(
-    image_path: Path | str,
+    image_path: Path | str | Image.Image,
     char_boxes: Sequence[tuple[str, BBox]],
     *,
     image_width: int,
@@ -63,8 +63,11 @@ def measure_vector_glyph_heights(
 ) -> tuple[float | None, float | None]:
     x_heights: list[int] = []
     cap_heights: list[int] = []
-    with Image.open(image_path) as source:
-        image = source.convert("RGB")
+    if isinstance(image_path, Image.Image):
+        image = image_path if image_path.mode == "RGB" else image_path.convert("RGB")
+    else:
+        with Image.open(image_path) as source:
+            image = source.convert("RGB")
     for character, bbox in char_boxes:
         height_px = _measure_character(
             image, bbox, image_width=image_width, image_height=image_height
