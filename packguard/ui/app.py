@@ -758,20 +758,22 @@ def _render_chat(state: AnalysisState) -> None:
     focused_id = None if selected_focus == "__all__" else selected_focus
     history_key = f"chat-history-{state.run_dir.name}"
     messages = st.session_state.setdefault(history_key, [])
-    for message in messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-            if message.get("tool_calls"):
-                with st.expander("Tool calls and results"):
-                    st.json(
-                        {
-                            "calls": message["tool_calls"],
-                            "outputs": message.get("tool_outputs", []),
-                        }
-                    )
-            citations = message.get("citations")
-            if citations:
-                st.caption(f"Cited ids: {', '.join(citations)}")
+    chat_container = st.container()
+    with chat_container:
+        for message in messages:
+            with st.chat_message(message["role"]):
+                st.markdown(message["content"])
+                if message.get("tool_calls"):
+                    with st.expander("Tool calls and results"):
+                        st.json(
+                            {
+                                "calls": message["tool_calls"],
+                                "outputs": message.get("tool_outputs", []),
+                            }
+                        )
+                citations = message.get("citations")
+                if citations:
+                    st.caption(f"Cited ids: {', '.join(citations)}")
 
     st.caption(
         "Answers use the report, selected rulebook, product spec, and extracted artwork. "
@@ -785,7 +787,10 @@ def _render_chat(state: AnalysisState) -> None:
     if not question:
         return
 
-    messages.append({"role": "user", "content": question})
+    with chat_container:
+        with st.chat_message("user"):
+            st.markdown(question)
+
     chat_context = ChatToolContext(
         report=state.report,
         rulebook=state.rulebook,
@@ -795,17 +800,42 @@ def _render_chat(state: AnalysisState) -> None:
         focus_finding_id=focused_id,
     )
     provider = create_provider(state.llm_mode, cache_dir=state.cache_dir)
+    compact_history = [
+        {"role": m["role"], "content": m["content"]}
+        for m in messages[-4:]
+    ]
     try:
-        with st.spinner("Generating grounded answer..."):
-            turn = run_agent_turn(
-                question,
-                chat_context,
-                provider,
-                history=messages[:-1][-10:],
-            )
+        with chat_container:
+            with st.chat_message("assistant"):
+                with st.spinner("Generating grounded answer..."):
+                    turn = run_agent_turn(
+                        question,
+                        chat_context,
+                        provider,
+                        history=compact_history,
+                    )
+                st.markdown(turn.answer)
+                if turn.tool_calls:
+                    with st.expander("Tool calls and results"):
+                        st.json(
+                            {
+                                "calls": turn.tool_calls,
+                                "outputs": turn.tool_outputs,
+                            }
+                        )
+                citations = (
+                    turn.cited_finding_ids
+                    + turn.cited_rule_ids
+                    + turn.cited_element_ids
+                )
+                if citations:
+                    st.caption(f"Cited ids: {', '.join(citations)}")
     except (FileNotFoundError, ProviderError, ValueError) as error:
-        st.error(f"Could not answer from the configured chat provider: {error}")
+        with chat_container:
+            st.error(f"Could not answer from the configured chat provider: {error}")
         return
+
+    messages.append({"role": "user", "content": question})
     messages.append(
         {
             "role": "assistant",
@@ -819,7 +849,6 @@ def _render_chat(state: AnalysisState) -> None:
             ),
         }
     )
-    st.rerun()
 
 
 def _render_run(state: AnalysisState) -> None:
